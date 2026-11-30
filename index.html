@@ -1304,6 +1304,12 @@ body.lay-dragging .lay-ov:not(.lay-over){opacity:.85}
 .cs-minin{width:4.2em; flex:none!important; min-width:0!important; font-size:14px; padding:.25em .4em}
 .cs-title{font-size:14px; color:var(--ink)}
 #csTi{font-size:15px}
+/* 1인 1역 크게: 두 줄로 넓게 */
+.c-clean.big #cleanView{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:3cqw; align-content:center}
+.c-clean.big .head #cleanRotate,.c-clean.big .head #cleanEditBtn{font-size:1em}
+.c-clean.big .clean-row{overflow:hidden; gap:.6em}
+.c-clean.big .clean-row span{white-space:nowrap}
+.c-clean.big .head .mini{font-size:clamp(16px,1.1vw,22px)}
 /* ===== 처음 설정 ===== */
 #suDlg{position:fixed; inset:0; z-index:47; background:rgba(28,43,37,.45); display:flex; align-items:center; justify-content:center; padding:16px}
 .su-dlg{width:min(860px,96vw); max-height:94vh; gap:10px}
@@ -1613,7 +1619,7 @@ body.lay-dragging .lay-ov:not(.lay-over){opacity:.85}
 
   <section class="cell lo c-clean">
     <div class="head"><span class="tag t-sky">1인 1역</span><span class="sp"></span>
-      <button class="mini" id="cleanRotate" type="button">한 칸 돌리기</button><button class="mini" id="cleanEditBtn" type="button">편집</button></div>
+      <button class="mini" id="cleanRotate" type="button">한 칸 돌리기</button><button class="mini" id="cleanEditBtn" type="button">편집</button><button class="mini" type="button" data-big>크게</button></div>
     <div class="body">
       <div class="clean-list" id="cleanView"></div>
       <div id="cleanEdit" hidden style="display:flex; flex-direction:column; gap:6px"></div>
@@ -1686,7 +1692,7 @@ body.lay-dragging .lay-ov:not(.lay-over){opacity:.85}
         <button class="mini on" type="button" data-sm="move">직접 앉히기</button>
         <button class="mini" type="button" data-sm="off">빈자리로 (책상 없음)</button>
         <button class="mini" type="button" data-sm="fix">학생 고정</button>
-        <select class="inp" id="stFixKid" aria-label="고정할 학생"></select></div>
+        <select class="inp" id="stFixKid" aria-label="빈 자리에 고정할 학생"></select><button class="mini" id="stFixClr" type="button">고정 모두 풀기</button></div>
       <div class="st-desk">교탁</div>
       <div class="st-grid st-edit" id="stEditGrid"></div>
       <div class="st-row st-avoid"><span>떨어져 앉기</span><select class="inp" id="stAvA" aria-label="학생 1"></select><select class="inp" id="stAvB" aria-label="학생 2"></select><button class="mini" id="stAvAdd" type="button">추가</button></div>
@@ -4464,7 +4470,7 @@ function renderSeatDlg(){
   $('stR').textContent = s.r; $('stC').textContent = s.c;
   $('stCount').textContent = `자리 ${stSeats().length}개 · 학생 ${R.length}명`;
   document.querySelectorAll('[data-sm]').forEach(b => b.classList.toggle('on', b.dataset.sm === stMode)); $('stFixKid').hidden = stMode !== 'fix';
-  $('stHelp').textContent = {move:stPick == null ? '바꿀 학생의 자리를 누르고, 옮겨 갈 자리를 누르세요. 두 자리가 서로 바뀌어요. 빈 자리를 누르면 그리로 옮겨 앉아요.' : '이제 옮겨 갈 자리를 누르세요. 같은 자리를 다시 누르면 취소돼요.', off:'누르는 자리가 빈자리(책상 없음)가 되거나 다시 자리가 돼요.', fix:'학생을 고른 뒤 자리를 누르면 그 학생은 섞어도 늘 그 자리에 앉아요.'}[stMode];
+  $('stHelp').textContent = {move:stPick == null ? '바꿀 학생의 자리를 누르고, 옮겨 갈 자리를 누르세요. 두 자리가 서로 바뀌어요. 빈 자리를 누르면 그리로 옮겨 앉아요.' : '이제 옮겨 갈 자리를 누르세요. 같은 자리를 다시 누르면 취소돼요.', off:'누르는 자리가 빈자리(책상 없음)가 되거나 다시 자리가 돼요.', fix:'고정할 학생의 자리를 누르세요. 여러 명을 고정할 수 있고, 다시 누르면 풀려요. 빈 자리를 누르면 오른쪽에서 고른 학생을 그 자리에 고정해요.'}[stMode];
   const opt = (sel, v) => R.map(({n, name}) => `<option value="${n}" ${v === n ? 'selected' : ''}>${n} ${esc(name.trim())}</option>`).join('');
   const fk = +$('stFixKid').value || (R[0] || {}).n; $('stFixKid').innerHTML = opt(0, fk);
   ['stAvA', 'stAvB'].forEach((id, j) => { const v = +$(id).value || (R[j] || {}).n; $(id).innerHTML = opt(0, v); });
@@ -4482,8 +4488,8 @@ function renderSeatDlg(){
       stPick = null; return renderSeatDlg();
     }
     if (stMode === 'off'){ if (s2.off.includes(i)) s2.off = s2.off.filter(x => x !== i); else { s2.off = s2.off.concat(i); delete s2.fix[i]; } }
-    else { const n = +$('stFixKid').value; if (s2.off.includes(i)) return;
-      if (s2.fix[i] === n) delete s2.fix[i]; else { Object.keys(s2.fix).forEach(k => { if (s2.fix[k] === n) delete s2.fix[k]; }); s2.fix[i] = n; } }
+    else { if (s2.off.includes(i)) return;
+      if (s2.fix[i]) delete s2.fix[i]; else { const n = (s2.map.length ? s2.map : stFill())[i] || +$('stFixKid').value; if (!n) return; Object.keys(s2.fix).forEach(k => { if (s2.fix[k] === n) delete s2.fix[k]; }); s2.fix[i] = n; } }
     s2.fix = Object.assign({}, s2.fix); stRepair(); save(); renderSeatDlg(); renderSeat(); });
   $('stAvList').innerHTML = s.avoid.length ? s.avoid.map(([a, b], i) => `<span class="st-chip">${a} ${esc(stName(a))} ↔ ${b} ${esc(stName(b))}<button type="button" data-avrm="${i}" aria-label="빼기">✕</button></span>`).join('') : '<span class="muted">아직 없어요</span>';
   $('stAvList').querySelectorAll('[data-avrm]').forEach(b => b.onclick = () => { const s2 = stData(); s2.avoid = s2.avoid.filter((_, j) => j !== +b.dataset.avrm); save(); renderSeatDlg(); });
@@ -4851,8 +4857,8 @@ $('schSave').onclick = () => {
 applySched(); renderPeriods(); tick();
 
 /* ===== 1인 1역: 글자를 칸에 꽉 차게 ===== */
-{ const _rc = renderClean; renderClean = function(){ _rc(); requestAnimationFrame(() => fitBox($('cleanView'), 44, 12)); }; }
-if (window.ResizeObserver) new ResizeObserver(() => fitBox($('cleanView'), 44, 12)).observe($('cleanView'));
+{ const _rc = renderClean; renderClean = function(){ _rc(); requestAnimationFrame(() => fitBox($('cleanView'), $('cleanView').closest('.big') ? 150 : 44, 12)); }; }
+if (window.ResizeObserver) new ResizeObserver(() => fitBox($('cleanView'), $('cleanView').closest('.big') ? 150 : 44, 12)).observe($('cleanView'));
 renderClean();
 /* ===== 교육과정 연간지도계획(나이스) PDF → 날짜별 수업 목록 ===== */
 // pages: [[{s, x, y, w, h}, ...], ...]  (y는 위쪽이 큰 값, PDF 좌표 그대로)
@@ -5702,7 +5708,9 @@ const NEWS_VER = '2026-11-30';
 const NEWS = [
   {ver:'11월 30일 판', items:[
     ['교무수첩에 상담 탭이 생겼어요', '학생을 고르고 날짜 · 대상(학생·보호자) · 구분 · 방법 · 시간 · 상담 내용을 적어요. 교무수첩 비밀번호로 암호화되고, 엑셀은 나이스 ‘상담 일괄 등록’ 양식 그대로 저장돼서 바로 올릴 수 있어요.'],
-    ['주간 양식에 상담도 들어가요', '교무수첩 주간 화면 · 주간 엑셀(주간 기록, 학생별) · 인쇄 · 메일에 그 주 상담이 함께 나와요.']]},
+    ['주간 양식에 상담도 들어가요', '교무수첩 주간 화면 · 주간 엑셀(주간 기록, 학생별) · 인쇄 · 메일에 그 주 상담이 함께 나와요.'],
+    ['1인 1역도 크게 볼 수 있어요', '1인 1역 칸의 ‘크게’를 누르면 화면 가득 두 줄로 크게 보여요.'],
+    ['자리 고정을 여러 명 할 수 있어요', '자리 설정 → 학생 고정에서 고정할 학생의 자리를 차례로 누르면 돼요. 다시 누르면 풀리고, ‘고정 모두 풀기’로 한꺼번에 풀 수 있어요.']]},
   {ver:'11월 25일 판', items:[
     ['교무수첩이 암호화돼요', '교무수첩 기록, 비상 연락망, 아이 기록을 교무수첩 비밀번호로 암호화해서 저장해요. 처음 열 때 복구 코드를 메일로 꼭 받아 두세요. 아이 기록은 잠겨 있어도 바로 적을 수 있고, 보기는 교무수첩에서 해요.'],
     ['글자가 또렷해졌어요', '또렷한 글꼴로 바꾸고 흐린 회색 글씨를 진하게 했어요. 예전 글꼴은 관리 → 설정 → 시계와 글자에서 고를 수 있어요.'],
@@ -6160,6 +6168,16 @@ function csKidLines(n, from, to){ // 그 주 이 학생 상담
   return csAllDel(n).filter(x => x.d >= from && x.d <= to).sort((p, q) => (p.d + (p.at || '')) < (q.d + (q.at || '')) ? -1 : 1)
     .map(x => `${csDate(x)} ${csWho(x)} ${csKind(x)} · ${CS_HOW_LB[csHow(x)]} ${csMin(x)}분 — ${csTitle(x)}\n${csLine(x)}${x.next ? `\n→ ${x.next}` : ''}`);
 }
+/* ===== 11월 30일 (3): 1인 1역 크게 · 자리 고정 여러 명 ===== */
+{ const cb = document.querySelector('.c-clean [data-big]'); if (cb) cb.onclick = () => { const c = cb.closest('.cell'); c.classList.contains('big') ? closeBig() : openBig(c); setTimeout(() => fitBox($('cleanView'), c.classList.contains('big') ? 150 : 44, 12), 60); }; }
+{ const _rs = renderSeatDlg; renderSeatDlg = function(){ _rs(); const s = stData(), k = Object.keys(s.fix).length, b = $('stFixClr');
+    if (b){ b.hidden = stMode !== 'fix'; b.disabled = !k; b.textContent = k ? `고정 모두 풀기 (${k}명)` : '고정한 학생 없음'; } }; }
+if ($('stFixClr')) $('stFixClr').onclick = () => { stData().fix = {}; save(); renderSeatDlg(); renderSeat(); };
+// 크게 볼 때 번호가 줄바꿈되지 않게: 칸마다 넘치는지도 보고 글자 크기를 정함
+{ const _fb = fitBox; fitBox = function(el, max, min){ _fb(el, max, min);
+    if (!el || el.id !== 'cleanView' || !el.closest('.big')) return;
+    const over = () => [...el.querySelectorAll('.clean-row')].some(r => r.scrollWidth > r.clientWidth + 1);
+    let f = parseFloat(el.style.fontSize) || max; while (over() && f > (min || 11)){ f -= 2; el.style.fontSize = f + 'px'; } }; }
 /* ===== 처음 설정: 학교 · 반 · 날씨 지역 ===== */
 const SU = {pick:null, place:null};
 const suShort = n => String(n || '').replace(/등학교$/, '').replace(/학교$/, '');
