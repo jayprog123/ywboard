@@ -4218,20 +4218,20 @@ function weekData(d){
       att: att.length ? att.map(([n, s]) => `${ATT[s]} ${n} ${nm(+n)}`.trim()) : (Object.keys(S.att[k] || {}).length || itemsOf(k).length || (S.wxLog || {})[k] ? ['모두 출석'] : []),
       chk: itemsOf(k).map((it, j) => { const done = it.done.filter(n => allN.includes(n)), miss = allN.filter(n => !done.includes(n));
         return `${it.t || '확인 ' + (j + 1)} ${done.length}/${allN.length}` + (miss.length && miss.length < allN.length ? ` (안 함: ${miss.join(', ')})` : ''); }),
-      star: st ? [(st > 0 ? '+' : '') + st] : [], day: L(nd.day)};
+      star: st ? [(st > 0 ? '+' : '') + st] : [], day: L(nd.day), cs: typeof csDayLines === 'function' ? csDayLines(k) : []};
   });
   const kids = R.map(({n}) => {
     const a = []; let got = 0, all = 0, st = 0;
     ks.forEach((k, i) => { const s2 = (S.att[k] || {})[n]; if (s2) a.push(`${ATT[s2]} ${md(days[i])}`);
       const its = itemsOf(k); all += its.length; got += its.filter(x => x.done.includes(n)).length; st += ((S.praiseLog || {})[k] || {})[n] || 0; });
     const notes = noteAll(n).filter(x => x.d >= ks[0] && x.d <= ks[4]).sort((p, q) => (p.d + (p.at || '')) < (q.d + (q.at || '')) ? -1 : 1).map(x => noteLine(x)); tot.note += notes.filter(l => !l.startsWith('[지움')).length;
-    return {n, name:nm(n), att:a, chk: all ? `${got}/${all}` : '', star:st, total:S.praise[n] || 0, notes};
+    return {n, name:nm(n), att:a, chk: all ? `${got}/${all}` : '', star:st, total:S.praise[n] || 0, notes, cs: typeof csKidLines === 'function' ? csKidLines(n, ks[0], ks[4]) : []};
   });
   const f = days[0], l = days[4];
   return {days, cols, kids, tot, span:`${f.getFullYear()}년 ${f.getMonth() + 1}월 ${f.getDate()}일(월) ~ ${l.getMonth() + 1}월 ${l.getDate()}일(금)`,
-    sum:`결석 ${tot.a} · 지각 ${tot.l} · 조퇴 ${tot.e} · 칭찬 별 ${tot.star > 0 ? '+' : ''}${tot.star} · ${S.labels.note || '아이 기록'} ${tot.note}건`};
+    sum:`결석 ${tot.a} · 지각 ${tot.l} · 조퇴 ${tot.e} · 칭찬 별 ${tot.star > 0 ? '+' : ''}${tot.star} · ${S.labels.note || '아이 기록'} ${tot.note}건${typeof csDayLines === 'function' ? ` · 상담 ${ks.reduce((t, k) => t + csDayLines(k).filter(x => !x.startsWith('[지움')).length, 0)}건` : ''}`};
 }
-const wkRows = () => [['wx', '날씨', 22], ['ev', '일정', 34], ['work', '업무', 48], ['plan', '시간표', 110], ['meet', '회의 · 전달 사항', 80], ['att', '출결', 34], ['chk', S.labels.check || '확인', 34], ['star', '칭찬 별', 22], ['day', '하루 기록', 80]];
+const wkRows = () => [['wx', '날씨', 22], ['ev', '일정', 34], ['work', '업무', 48], ['plan', '시간표', 110], ['meet', '회의 · 전달 사항', 80], ['att', '출결', 34], ['chk', S.labels.check || '확인', 34], ['star', '칭찬 별', 22], ['cs', '상담', 60], ['day', '하루 기록', 80]];
 function renderNbWeek(){
   const W = weekData(NB.d), f = W.days[0], l = W.days[4];
   $('nbDate').textContent = `${f.getMonth() + 1}월 ${f.getDate()}일 ~ ${l.getMonth() + 1}월 ${l.getDate()}일`; $('nbJump').value = dkey(NB.d);
@@ -4240,8 +4240,8 @@ function renderNbWeek(){
     <table class="rp-t rp-form"><thead><tr><th>구분</th>${W.cols.map((c, i) => `<th><button type="button" class="rp-day" data-go="${dkey(W.days[i])}" title="이 날 수첩 열기">${c.head}</button></th>`).join('')}</tr></thead>
     <tbody>${wkRows().map(([key, label]) => `<tr class="r-${key}"><th>${esc(label)}</th>${W.cols.map(c => `<td>${c[key].map(esc).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <h3>학생별</h3>
-    <table class="rp-t rp-kids2"><thead><tr><th>번호</th><th>이름</th><th>출결</th><th>${esc(S.labels.check || '확인')}</th><th>이번 주 별</th><th>모은 별</th><th>${esc(S.labels.note || '아이 기록')}</th></tr></thead>
-    <tbody>${W.kids.map(k => `<tr class="${k.notes.length || k.att.length ? 'rp-hl' : ''}"><th>${k.n}</th><th>${esc(k.name)}</th><td>${k.att.join('<br>') || '<small>모두 출석</small>'}</td><td class="rp-c">${k.chk}</td><td class="rp-c">${k.star ? (k.star > 0 ? '+' : '') + k.star : ''}</td><td class="rp-c">${k.total || ''}</td><td>${k.notes.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table>
+    <table class="rp-t rp-kids2"><thead><tr><th>번호</th><th>이름</th><th>출결</th><th>${esc(S.labels.check || '확인')}</th><th>이번 주 별</th><th>모은 별</th><th>${esc(S.labels.note || '아이 기록')}</th><th>상담</th></tr></thead>
+    <tbody>${W.kids.map(k => `<tr class="${k.notes.length || k.att.length || (k.cs || []).length ? 'rp-hl' : ''}"><th>${k.n}</th><th>${esc(k.name)}</th><td>${k.att.join('<br>') || '<small>모두 출석</small>'}</td><td class="rp-c">${k.chk}</td><td class="rp-c">${k.star ? (k.star > 0 ? '+' : '') + k.star : ''}</td><td class="rp-c">${k.total || ''}</td><td>${k.notes.map(esc).join('<br>')}</td><td>${(k.cs || []).map(x => esc(x).replace(/\n/g, '<br>')).join('<br><br>')}</td></tr>`).join('')}</tbody></table>
     ${cfg().nbSign === false ? '' : `<div class="rp-sign"><p>위 기록은 담임교사가 직접 작성하였음을 확인합니다.</p><p class="rp-sign-row"><span>작성일:&emsp;&emsp;&emsp;년&emsp;&emsp;월&emsp;&emsp;일</span><span>교사:<i class="rp-line"></i>(인)</span></p></div>`}
     <p class="rp-foot">날짜를 누르면 그날 수첩이 열려요. · ${new Date().toLocaleString('ko-KR')} 출력 · 용원칠판 © 2026 정예훈(개굴정)</p></div>`;
   $('nbBox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { NB.d = new Date(b.dataset.go + 'T12:00'); NB.tab = 'day'; renderNb(); });
@@ -4268,19 +4268,19 @@ function xlSign(rows, heights, merges, n, dateTo, who){
   if (who + 1 < n - 1) merges.push(`${L(who + 1)}${rows.length}:${L(n - 1)}${rows.length}`);
 }
 function xlKidSheet(title, lines, kids){
-  const kw = [7, 13, 20, 11, 11, 11, 84], T = xlTop(title, lines, 7), k = T.rows, kh = T.heights;
-  kh[k.length] = 30; k.push(['번호', '이름', '출결', S.labels.check || '확인', '이번 주 별', '모은 별', S.labels.note || '아이 기록'].map(v => ({v, s:1})));
+  const kw = [7, 12, 17, 10, 10, 10, 60, 56], T = xlTop(title, lines, 8), k = T.rows, kh = T.heights;
+  kh[k.length] = 30; k.push(['번호', '이름', '출결', S.labels.check || '확인', '이번 주 별', '모은 별', S.labels.note || '아이 기록', '상담'].map(v => ({v, s:1})));
   const head = k.length;
-  kids.forEach((x, i) => { const hl = x.notes.length || x.att.length, c = hl ? 10 : i % 2 ? 8 : 5, b = hl ? 9 : i % 2 ? 7 : 0;
-    kh[k.length] = xlH(Math.max(x.att.length, XL.lines(x.notes.join('\n'), kw[6] - 2)), 26);
-    k.push([{v:x.n, s:c}, {v:x.name, s:c}, {v:x.att.join('\n') || '모두 출석', s:c}, {v:x.chk, s:c}, {v:x.star ? (x.star > 0 ? '+' : '') + x.star : '', s:c}, {v:x.total || '', s:c}, {v:x.notes.join('\n'), s:b}]); });
+  kids.forEach((x, i) => { x.cs = x.cs || []; const hl = x.notes.length || x.att.length || x.cs.length, c = hl ? 10 : i % 2 ? 8 : 5, b = hl ? 9 : i % 2 ? 7 : 0;
+    kh[k.length] = xlH(Math.max(x.att.length, XL.lines(x.notes.join('\n'), kw[6] - 2), XL.lines(x.cs.join('\n'), kw[7] - 2)), 26);
+    k.push([{v:x.n, s:c}, {v:x.name, s:c}, {v:x.att.join('\n') || '모두 출석', s:c}, {v:x.chk, s:c}, {v:x.star ? (x.star > 0 ? '+' : '') + x.star : '', s:c}, {v:x.total || '', s:c}, {v:x.notes.join('\n'), s:b}, {v:x.cs.join('\n'), s:b}]); });
   kh[k.length] = 20; k.push([{v:'노란 줄: 출결이나 기록이 있는 아이 · 용원칠판 © 2026 정예훈(개굴정)', s:11}]);
-  if (cfg().nbSign !== false) xlSign(k, kh, T.merges, 7, 3, 5);
+  if (cfg().nbSign !== false) xlSign(k, kh, T.merges, 8, 3, 6);
   return {name:'학생별', widths:kw, rows:k, heights:kh, merges:T.merges, landscape:true, freeze:[2, head]};
 }
 function nbWeekSheets(){
   const W = weekData(NB.d), rows = wkRows(), wd = [15, 31, 31, 31, 31, 31];
-  const MIN = {wx:40, ev:44, work:62, plan:124, meet:96, att:44, chk:44, star:30, day:96};
+  const MIN = {wx:40, ev:44, work:62, plan:124, meet:96, att:44, chk:44, star:30, cs:60, day:96};
   const T = xlTop(`${cfg().sub} 교무수첩 · 주간 기록`, [`기간  ${W.span}`, `한눈에  ${W.sum}`], 6), r = T.rows, heights = T.heights;
   heights[r.length] = 30; r.push([{v:'구분', s:1}].concat(W.cols.map(c => ({v:c.head, s:1}))));
   const head = r.length;
@@ -5701,7 +5701,8 @@ applyFont(); applyLay(); renderPeriods();
 const NEWS_VER = '2026-11-30';
 const NEWS = [
   {ver:'11월 30일 판', items:[
-    ['교무수첩에 상담 탭이 생겼어요', '학생을 고르고 날짜 · 대상(학생·보호자) · 구분 · 방법 · 시간 · 상담 내용을 적어요. 교무수첩 비밀번호로 암호화되고, 엑셀은 나이스 ‘상담 일괄 등록’ 양식 그대로 저장돼서 바로 올릴 수 있어요.']]},
+    ['교무수첩에 상담 탭이 생겼어요', '학생을 고르고 날짜 · 대상(학생·보호자) · 구분 · 방법 · 시간 · 상담 내용을 적어요. 교무수첩 비밀번호로 암호화되고, 엑셀은 나이스 ‘상담 일괄 등록’ 양식 그대로 저장돼서 바로 올릴 수 있어요.'],
+    ['주간 양식에 상담도 들어가요', '교무수첩 주간 화면 · 주간 엑셀(주간 기록, 학생별) · 인쇄 · 메일에 그 주 상담이 함께 나와요.']]},
   {ver:'11월 25일 판', items:[
     ['교무수첩이 암호화돼요', '교무수첩 기록, 비상 연락망, 아이 기록을 교무수첩 비밀번호로 암호화해서 저장해요. 처음 열 때 복구 코드를 메일로 꼭 받아 두세요. 아이 기록은 잠겨 있어도 바로 적을 수 있고, 보기는 교무수첩에서 해요.'],
     ['글자가 또렷해졌어요', '또렷한 글꼴로 바꾸고 흐린 회색 글씨를 진하게 했어요. 예전 글꼴은 관리 → 설정 → 시계와 글자에서 고를 수 있어요.'],
@@ -6145,6 +6146,19 @@ if (MOB){
     if (MS.seg === 'nb' && MS.nb === 'counsel' && NB.open){ document.querySelector('.mob-date').hidden = true; if ($('mbNbXlsx')) $('mbNbXlsx').hidden = true; }
     return r;
   };
+}
+
+// ----- 주간 양식에 상담 넣기 -----
+function csShort(n, x){ const nm = ((sorted().find(k => k.n === n) || {}).name || '').trim();
+  return `${n} ${nm} · ${csWho(x)} ${csKind(x)} · ${CS_HOW_LB[csHow(x)]} ${csMin(x)}분`; }
+function csDayLines(k){ // 그날 상담: "2 이○○ · 보호자 학생관련상담 · 전화 20분 — 내용"
+  const out = []; sorted().forEach(({n}) => csAllDel(n).filter(x => x.d === k).sort((p, q) => (p.at || '') < (q.at || '') ? -1 : 1)
+    .forEach(x => out.push(`${x.del ? '[지움] ' : ''}${csShort(n, x)} — ${csTitle(x)}${x.t ? ': ' + x.t : ''}${x.next ? ` (후속: ${x.next})` : ''}`)));
+  return out;
+}
+function csKidLines(n, from, to){ // 그 주 이 학생 상담
+  return csAllDel(n).filter(x => x.d >= from && x.d <= to).sort((p, q) => (p.d + (p.at || '')) < (q.d + (q.at || '')) ? -1 : 1)
+    .map(x => `${csDate(x)} ${csWho(x)} ${csKind(x)} · ${CS_HOW_LB[csHow(x)]} ${csMin(x)}분 — ${csTitle(x)}\n${csLine(x)}${x.next ? `\n→ ${x.next}` : ''}`);
 }
 /* ===== 처음 설정: 학교 · 반 · 날씨 지역 ===== */
 const SU = {pick:null, place:null};
