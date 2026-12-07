@@ -1,0 +1,960 @@
+<!doctype html><html><head>
+<meta name="author" content="정예훈(개굴정)"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>개굴정의 2학년 수학</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pond-deep: #14463A;
+    --pond: #1F7A5C;
+    --lily: #E6F4E1;
+    --lily-dark: #CBE7C4;
+    --paper: #FFFDF5;
+    --sun: #FFC933;
+    --ink: #1D2B26;
+    --muted: #6B7F77;
+    --p1: #F25C54;
+    --p2: #2F80ED;
+    --p3: #F5A623;
+    --p4: #2FA866;
+    --font: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.55) 0 60px, transparent 61px),
+      radial-gradient(circle at 88% 82%, rgba(255,255,255,.45) 0 90px, transparent 91px),
+      radial-gradient(circle at 78% 14%, rgba(255,255,255,.35) 0 40px, transparent 41px),
+      linear-gradient(160deg, #BFE6CF 0%, #DDF0C9 100%);
+    display: flex; flex-direction: column; align-items: center;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  button:focus-visible { outline: 4px solid #1D2B26; outline-offset: 3px; }
+
+  #confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 99999; overflow: hidden; }
+
+  /* ---------- 시작 메뉴 ---------- */
+  #screen-start {
+    width: 100%; flex: 1; min-height: 0; overflow-y: auto;
+    display: flex; padding: 20px;
+  }
+  .menu-card {
+    margin: auto; width: 100%; max-width: 1000px;
+    background: var(--paper); border-radius: 32px; padding: 26px 36px 34px; text-align: center;
+    box-shadow: 0 2px 0 rgba(20,70,58,.08), 0 24px 60px -20px rgba(20,70,58,.35);
+  }
+  .logo {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 76px; height: 76px; border-radius: 50%; background: var(--lily); font-size: 44px;
+    box-shadow: inset 0 -6px 0 var(--lily-dark);
+  }
+  .app-title { font-size: clamp(30px, 4.6vw, 46px); margin: 6px 0 2px; color: var(--pond-deep); font-weight: 400; letter-spacing: -0.5px; }
+  .sub-title { color: var(--muted); font-size: 20px; margin: 0 0 8px; }
+
+  .category-label { font-size: 21px; color: var(--pond-deep); text-align: left; margin: 20px 4px 10px; }
+  .menu-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .menu-btn {
+    --bg: #FFF4CC; --bd: #F3D27A; --fg: #7A4B00;
+    flex: 1 1 150px; padding: 14px 8px; font-size: clamp(19px, 2vw, 24px);
+    background: var(--bg); color: var(--fg); border: 3px solid var(--bd); border-radius: 18px;
+    box-shadow: 0 5px 0 var(--bd); white-space: nowrap;
+    transition: transform .08s, box-shadow .08s;
+  }
+  .menu-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--bd); }
+  .basic-group  { --bg: #F1F8E9; --bd: #AED581; --fg: #33691E; }
+  .shape-group  { --bg: #F3E5F5; --bd: #CE93D8; --fg: #4A148C; }
+  .add-group    { --bg: #E3F2FD; --bd: #90CAF9; --fg: #0D47A1; }
+  .sub-group    { --bg: #FFEBEE; --bd: #EF9A9A; --fg: #B71C1C; }
+  .mix-group    { --bg: #FFF3E0; --bd: #FFCC80; --fg: #A04A00; }
+  .rel-group    { --bg: #E0F2F1; --bd: #80CBC4; --fg: #004D40; }
+  .find-group   { --bg: #FCE4EC; --bd: #F48FB1; --fg: #880E4F; }
+  .master-group { --bg: #E8EAF6; --bd: #9FA8DA; --fg: #1A237E; flex-basis: 220px; }
+
+  /* ---------- 게임 화면 ---------- */
+  #screen-game {
+    display: none; flex-direction: column; align-items: center;
+    width: 100%; flex: 1; min-height: 0; position: relative;
+  }
+
+  #global-timer-bar {
+    width: calc(100% - 24px); max-width: 1600px; margin: 12px 0 0; padding: 10px 14px 10px 20px;
+    background: var(--paper); border-radius: 22px; display: flex; align-items: center; gap: 18px;
+    box-shadow: 0 10px 30px -14px rgba(20,70,58,.4);
+  }
+  .time-wrap { flex: 1; min-width: 0; }
+  .time-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .time-label, .time-unit { font-size: 18px; color: var(--muted); }
+  #timer-text { font-size: 34px; color: var(--pond-deep); line-height: 1; min-width: 2ch; font-variant-numeric: tabular-nums; }
+  #timer-status { display: none; font-size: 26px; color: var(--pond-deep); margin-bottom: 4px; }
+  .bar { height: 12px; border-radius: 999px; background: var(--lily); overflow: hidden; }
+  #timer-fill { height: 100%; width: 100%; border-radius: 999px; background: var(--pond); transition: width 1s linear, background .3s; }
+  #global-timer-bar.danger #timer-fill { background: #E5484D; }
+  #global-timer-bar.danger #timer-text { color: #E5484D; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.12); } }
+
+  .restart-btn {
+    padding: 12px 22px; font-size: 20px; border-radius: 16px; white-space: nowrap;
+    background: #fff; color: var(--pond-deep); border: 3px solid var(--lily-dark);
+    box-shadow: 0 4px 0 var(--lily-dark); transition: transform .08s, box-shadow .08s;
+  }
+  .restart-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lily-dark); }
+
+  .battle-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    flex: 1; min-height: 0; width: 100%; max-width: 1600px; padding: 12px;
+  }
+  .battle-zone {
+    --c: var(--p1);
+    position: relative; overflow: hidden; min-height: 0;
+    display: flex; flex-direction: column;
+    background: var(--paper); border-radius: 26px;
+    box-shadow: 0 0 0 4px var(--c), 0 18px 36px -18px rgba(20,70,58,.45);
+  }
+  #zone-p1 { --c: var(--p1); }
+  #zone-p2 { --c: var(--p2); }
+  #zone-p3 { --c: var(--p3); }
+  #zone-p4 { --c: var(--p4); }
+
+  .zone-header {
+    background: var(--c); color: #fff; padding: 10px 14px; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .player-label { font-size: clamp(20px, 2vw, 26px); }
+  .lives-display { font-size: clamp(16px, 1.6vw, 22px); letter-spacing: 1px; }
+  .score-number {
+    background: rgba(255,255,255,.95); color: var(--ink); border-radius: 999px;
+    padding: 2px 14px; min-width: 3em; text-align: center; line-height: 1.4;
+    font-size: clamp(20px, 2vw, 26px);
+  }
+  .score-number::after { content: '개'; }
+
+  .question-area {
+    flex: 1 1 0; min-height: 150px; padding: 8px; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(34px, 3.6vw, 56px); color: var(--ink);
+    background: radial-gradient(circle at 50% 50%, #fff 0 55%, var(--lily) 100%);
+  }
+  .find-x-q { font-size: clamp(34px, 3.4vw, 52px); color: #880E4F; }
+  .rel-q { font-size: clamp(26px, 2.6vw, 38px); color: #004D40; line-height: 1.25; }
+  .cmp-q { font-size: clamp(34px, 3.6vw, 54px); color: #33691E; }
+  .skip-msg { font-size: clamp(24px, 2.4vw, 34px); color: #A04A00; line-height: 1.3; }
+
+  .hint-area {
+    margin: 6px 14px 10px; min-height: 34px; padding: 6px 10px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    background: #FFF4CC; color: #7A4B00; border-radius: 14px;
+    font-size: clamp(13px, 1.25vw, 18px); opacity: 0; transition: opacity .3s;
+  }
+
+  .feedback-area {
+    margin: 6px 14px 0; min-height: 40px; padding: 4px 10px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: clamp(18px, 1.9vw, 26px); opacity: 0; transition: opacity .2s;
+  }
+  .feedback-area.correct { background: #D9F2DE; color: #1B6B3A; opacity: 1; }
+  .feedback-area.wrong { background: #FFE9DC; color: #9A3B12; opacity: 1; }
+
+  .choices-container {
+    display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 12px;
+    padding: 14px; background: #fff; height: clamp(170px, 36vh, 320px);
+  }
+  .choice-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 4px; text-align: center; white-space: normal; line-height: 1.15;
+    font-size: clamp(26px, 3vw, 42px); color: var(--ink);
+    background: #fff; border: 3px solid var(--c); border-radius: 18px; box-shadow: 0 5px 0 var(--c);
+    transition: transform .06s, box-shadow .06s, background .1s;
+  }
+  .choice-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--c); background: var(--lily); }
+  .choice-btn.rel-ans { font-size: clamp(17px, 1.8vw, 26px); }
+  .shape-symbol { font-size: clamp(34px, 3.6vw, 52px); }
+
+  .locked-zone { pointer-events: none; }
+  .locked-zone .question-area, .locked-zone .choices-container { opacity: .55; }
+
+  .dead-overlay {
+    position: absolute; inset: 0; z-index: 50; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+    background: rgba(20,70,58,.92); color: var(--lily);
+  }
+  .dead-overlay span { font-size: clamp(44px, 5vw, 64px); }
+  .dead-overlay .text { font-size: clamp(22px, 2.4vw, 32px); line-height: 1.3; }
+
+  .result-overlay {
+    position: absolute; inset: 0; z-index: 60; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+  }
+  .result-overlay.done { background: rgba(255,244,204,.96); color: #6B4A00; }
+  .result-overlay.done .rank { animation: bounce 1.4s ease-in-out infinite; }
+  .result-overlay.out { background: rgba(20,70,58,.94); color: var(--lily); }
+  .result-overlay .rank { font-size: clamp(28px, 3vw, 44px); }
+  .result-score {
+    font-size: clamp(22px, 2.4vw, 34px); background: #fff; color: var(--ink);
+    padding: 8px 22px; border-radius: 999px; box-shadow: 0 4px 0 rgba(0,0,0,.12);
+  }
+
+  #countdown-overlay {
+    position: fixed; inset: 0; z-index: 999; display: none; align-items: center; justify-content: center;
+    background: rgba(20,70,58,.88); color: var(--sun);
+  }
+  #countdown-text { font-size: min(34vw, 220px); text-align: center; animation: pop .5s ease-out; }
+  #countdown-text.small { font-size: min(10vw, 90px); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  #end-buttons {
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    display: none; gap: 16px; z-index: 200;
+  }
+  .end-btn {
+    padding: 16px 30px; font-size: 26px; border-radius: 20px; white-space: nowrap;
+    background: #fff; color: var(--pond-deep); border: 3px solid var(--pond-deep);
+    box-shadow: 0 5px 0 var(--pond-deep); transition: transform .08s, box-shadow .08s;
+  }
+  .end-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--pond-deep); }
+  .end-btn.primary { background: var(--pond); color: #fff; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center;
+    background: rgba(20,32,28,.6); padding: 20px;
+  }
+  .modal-content {
+    background: var(--paper); border-radius: 28px; padding: 32px 28px 26px; text-align: center;
+    max-width: 440px; width: 100%; box-shadow: 0 30px 70px -20px rgba(0,0,0,.5);
+  }
+  .modal-content h2 { color: var(--pond-deep); font-size: 30px; margin: 0 0 20px; font-weight: 400; }
+  .modal-btn {
+    display: block; width: 100%; padding: 18px; margin-bottom: 12px; border: none;
+    font-size: 22px; color: #fff; border-radius: 18px; transition: transform .08s, box-shadow .08s;
+  }
+  .btn-same { background: var(--pond); box-shadow: 0 5px 0 var(--pond-deep); }
+  .btn-new { background: #F08A24; box-shadow: 0 5px 0 #B96211; }
+  .btn-close { background: transparent; color: var(--muted); font-size: 19px; padding: 10px; margin: 6px 0 0; }
+  .modal-btn:active { transform: translateY(4px); }
+  .btn-same:active { box-shadow: 0 1px 0 var(--pond-deep); }
+  .btn-new:active { box-shadow: 0 1px 0 #B96211; }
+
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  @keyframes flashCorrect { 0% { background-color: var(--paper); } 50% { background-color: #D9F2DE; } 100% { background-color: var(--paper); } }
+  @keyframes flashWrong { 0% { background-color: var(--paper); } 50% { background-color: #FFE1D6; } 100% { background-color: var(--paper); } }
+  .flash-correct { animation: flashCorrect .3s ease-in-out; }
+  .flash-wrong { animation: flashWrong .3s ease-in-out; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  @media (max-width: 900px), (orientation: portrait) {
+    .battle-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .question-area { min-height: 100px; }
+    .choices-container { height: clamp(110px, 20vh, 200px); padding: 10px; gap: 8px; }
+    .menu-card { padding: 22px 18px 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+
+<div id="confetti-container"></div>
+
+<div id="countdown-overlay"><div id="countdown-text">준비!</div></div>
+
+<!-- 다시 시작 모달 -->
+<div class="modal-overlay" id="restartModal">
+  <div class="modal-content">
+    <h2>다시 시작할까요?</h2>
+    <button class="modal-btn btn-same" onclick="restartSameSettings()">지금 고른 모드 그대로 시작</button>
+    <button class="modal-btn btn-new" onclick="location.reload()">처음부터 모드 새로 고르기</button>
+    <button class="modal-btn btn-close" onclick="closeModal()">취소</button>
+  </div>
+</div>
+
+<!-- 1. 메인 메뉴 -->
+<div id="screen-start">
+  <div class="menu-card">
+    <div class="logo">🐸</div>
+    <h1 class="app-title">개굴정의 2학년 수학</h1>
+    <p class="sub-title">선생님, 모드를 선택해 주세요.</p>
+
+    <div class="category-label">🟢 수의 기초 &amp; 여러 가지 도형</div>
+    <div class="menu-row">
+      <button class="menu-btn basic-group" onclick="startCountdown('compare')">⚖️ 두 수 크기 비교 (NEW)</button>
+      <button class="menu-btn shape-group" onclick="startCountdown('shape')">🧩 여러 가지 도형</button>
+    </div>
+
+    <div class="category-label">🔴 덧셈 연습</div>
+    <div class="menu-row">
+      <button class="menu-btn add-group" onclick="startCountdown('add1')">덧셈 1단계</button>
+      <button class="menu-btn add-group" onclick="startCountdown('add2')">덧셈 2단계</button>
+      <button class="menu-btn add-group" onclick="startCountdown('add3')">덧셈 3단계</button>
+      <button class="menu-btn add-group" onclick="startCountdown('add4')">덧셈 4단계</button>
+      <button class="menu-btn add-group" onclick="startCountdown('add-all')">덧셈 종합</button>
+    </div>
+
+    <div class="category-label">🔵 뺄셈 연습</div>
+    <div class="menu-row">
+      <button class="menu-btn sub-group" onclick="startCountdown('sub1')">뺄셈 1단계</button>
+      <button class="menu-btn sub-group" onclick="startCountdown('sub2')">뺄셈 2단계</button>
+      <button class="menu-btn sub-group" onclick="startCountdown('sub3')">뺄셈 3단계</button>
+      <button class="menu-btn sub-group" onclick="startCountdown('sub-all')">뺄셈 종합</button>
+    </div>
+
+    <div class="category-label">🟣 생각하기 &amp; 종합</div>
+    <div class="menu-row">
+      <button class="menu-btn mix-group" onclick="startCountdown('mix1')">🔥 세 수 계산</button>
+      <button class="menu-btn rel-group" onclick="startCountdown('rel1')">🔗 덧·뺄 관계</button>
+      <button class="menu-btn find-group" onclick="startCountdown('findX')">❓ □ 구하기</button>
+      <button class="menu-btn master-group" onclick="startCountdown('all-mix')">⭐ 덧셈·뺄셈 통합 종합</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 게임 화면 -->
+<div id="screen-game">
+  <div id="global-timer-bar">
+    <div class="time-wrap">
+      <div class="time-row" id="time-row">
+        <span class="time-label">남은 시간</span>
+        <span id="timer-text">60</span>
+        <span class="time-unit">초</span>
+      </div>
+      <div id="timer-status"></div>
+      <div class="bar"><div id="timer-fill"></div></div>
+    </div>
+    <button class="restart-btn" onclick="openModal()">🔄 다시 시작</button>
+  </div>
+
+  <div class="battle-grid">
+    <div id="zone-p1" class="battle-zone">
+      <div class="dead-overlay" id="dead-p1"></div>
+      <div class="result-overlay" id="res-p1"><div class="rank" id="rank-p1"></div><div class="result-score" id="final-score-p1"></div></div>
+      <div class="zone-header"><div class="player-label">1번 🐸</div><div class="lives-display" id="life-p1">❤️❤️❤️</div><div class="score-number" id="score-p1">0</div></div>
+      <div class="question-area" id="q-p1"></div><div class="feedback-area" id="fb-p1"></div><div class="hint-area" id="hint-p1">💡 힌트</div><div class="choices-container" id="choices-p1"></div>
+    </div>
+    <div id="zone-p2" class="battle-zone">
+      <div class="dead-overlay" id="dead-p2"></div>
+      <div class="result-overlay" id="res-p2"><div class="rank" id="rank-p2"></div><div class="result-score" id="final-score-p2"></div></div>
+      <div class="zone-header"><div class="player-label">2번 🐸</div><div class="lives-display" id="life-p2">❤️❤️❤️</div><div class="score-number" id="score-p2">0</div></div>
+      <div class="question-area" id="q-p2"></div><div class="feedback-area" id="fb-p2"></div><div class="hint-area" id="hint-p2">💡 힌트</div><div class="choices-container" id="choices-p2"></div>
+    </div>
+    <div id="zone-p3" class="battle-zone">
+      <div class="dead-overlay" id="dead-p3"></div>
+      <div class="result-overlay" id="res-p3"><div class="rank" id="rank-p3"></div><div class="result-score" id="final-score-p3"></div></div>
+      <div class="zone-header"><div class="player-label">3번 🐸</div><div class="lives-display" id="life-p3">❤️❤️❤️</div><div class="score-number" id="score-p3">0</div></div>
+      <div class="question-area" id="q-p3"></div><div class="feedback-area" id="fb-p3"></div><div class="hint-area" id="hint-p3">💡 힌트</div><div class="choices-container" id="choices-p3"></div>
+    </div>
+    <div id="zone-p4" class="battle-zone">
+      <div class="dead-overlay" id="dead-p4"></div>
+      <div class="result-overlay" id="res-p4"><div class="rank" id="rank-p4"></div><div class="result-score" id="final-score-p4"></div></div>
+      <div class="zone-header"><div class="player-label">4번 🐸</div><div class="lives-display" id="life-p4">❤️❤️❤️</div><div class="score-number" id="score-p4">0</div></div>
+      <div class="question-area" id="q-p4"></div><div class="feedback-area" id="fb-p4"></div><div class="hint-area" id="hint-p4">💡 힌트</div><div class="choices-container" id="choices-p4"></div>
+    </div>
+  </div>
+
+  <div id="end-buttons">
+    <button class="end-btn" onclick="location.reload()">메뉴로 돌아가기</button>
+    <button class="end-btn primary" onclick="playAgain()">다시 하기 🔄</button>
+  </div>
+</div>
+
+<script>
+  let currentMode = '';
+  let scores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  let correctAnswers = { 1: 0, 2: 0, 3: 0, 4: 0 };
+
+  let isLocked = { 1: false, 2: false, 3: false, 4: false };
+  let isDead = { 1: false, 2: false, 3: false, 4: false };
+  let lives = { 1: 3, 2: 3, 3: 3, 4: 3 };
+
+  let playerProblemTime = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  let currentHints = { 1: "", 2: "", 3: "", 4: "" };
+
+  const gameDuration = 60;
+  let timeLeft = gameDuration;
+  let timerInterval = null;
+  let countdownInterval = null;
+  let gameActive = false;   // 문제 풀이가 진행 중인지
+  let runId = 0;            // 판이 바뀔 때마다 증가 → 이전 판의 setTimeout 무효화
+
+  const shapeColors = ['#ff5555', '#4CAF50', '#2196F3', '#FF9800', '#9C27B0', '#00BCD4'];
+
+  // 현재 판에서만 실행되는 setTimeout
+  function later(fn, ms) {
+    const myRun = runId;
+    setTimeout(() => { if (myRun === runId) fn(); }, ms);
+  }
+
+  /* ---------- 소리 ---------- */
+  let audioCtx;
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, type, duration, vol) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  }
+  function playCorrectSound() { playTone(600, 'sine', 0.1, 0.3); setTimeout(() => playTone(800, 'sine', 0.15, 0.3), 100); }
+  function playWrongSound() { playTone(200, 'triangle', 0.3, 0.3); }
+  function playDeadSound() { playTone(220, 'triangle', 0.5, 0.3); }
+  function playPassSound() { playTone(300, 'triangle', 0.2, 0.3); setTimeout(() => playTone(250, 'triangle', 0.3, 0.3), 150); }
+  function playTickSound() { playTone(800, 'square', 0.1, 0.2); }
+  function playFinishSound() {
+    [523.25, 659.25, 783.99].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.3, 0.25), i * 160));
+  }
+
+  function getRandom(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+  /* ---------- 정답/오답 안내 ---------- */
+  const CORRECT_MSGS = ['정답! 🎉', '잘했어요! 👏', '맞았어요! ✨'];
+  const WRONG_MSGS = ['다시 생각해 보세요.', '천천히 다시 해 봐요.', '한 번 더 생각해 볼까요?'];
+  const fbToken = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function clearFeedback(p) {
+    fbToken[p]++;
+    const el = document.getElementById(`fb-p${p}`);
+    el.innerText = '';
+    el.className = 'feedback-area';
+  }
+  // ms가 0이면 직접 지울 때까지 유지
+  function showFeedback(p, kind, ms) {
+    const el = document.getElementById(`fb-p${p}`);
+    const token = ++fbToken[p];
+    el.innerText = pick(kind === 'correct' ? CORRECT_MSGS : WRONG_MSGS);
+    el.className = `feedback-area ${kind}`;
+    if (ms) later(() => { if (fbToken[p] === token) clearFeedback(p); }, ms);
+  }
+
+  function updateLivesDisplay(p) {
+    let str = "";
+    for (let i = 0; i < 3; i++) { str += (i < lives[p]) ? "❤️" : "🤍"; }
+    document.getElementById(`life-p${p}`).innerText = str;
+  }
+
+  /* ---------- 상단 바 ---------- */
+  function updateTimerUI() {
+    const t = Math.max(timeLeft, 0);
+    document.getElementById('timer-text').innerText = t;
+    document.getElementById('timer-fill').style.width = (t / gameDuration * 100) + '%';
+    document.getElementById('global-timer-bar').classList.toggle('danger', t <= 10 && t > 0);
+  }
+  function setStatus(text) {
+    document.getElementById('time-row').style.display = 'none';
+    const s = document.getElementById('timer-status');
+    s.innerText = text;
+    s.style.display = 'block';
+    document.getElementById('global-timer-bar').classList.remove('danger');
+  }
+
+  /* ---------- 다시 시작 ---------- */
+  function openModal() { document.getElementById('restartModal').style.display = 'flex'; }
+  function closeModal() { document.getElementById('restartModal').style.display = 'none'; }
+  function restartSameSettings() { closeModal(); startCountdown(currentMode); }
+  function playAgain() { startCountdown(currentMode); }
+
+  /* 한 판을 시작하기 전에 모든 것을 깨끗하게 되돌림 */
+  function resetBoard() {
+    clearInterval(timerInterval);
+    clearInterval(countdownInterval);
+    runId++;
+    gameActive = false;
+
+    scores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    isLocked = { 1: false, 2: false, 3: false, 4: false };
+    isDead = { 1: false, 2: false, 3: false, 4: false };
+    lives = { 1: 3, 2: 3, 3: 3, 4: 3 };
+    playerProblemTime = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    currentHints = { 1: "", 2: "", 3: "", 4: "" };
+    timeLeft = gameDuration;
+
+    document.getElementById('time-row').style.display = '';
+    document.getElementById('timer-status').style.display = 'none';
+    document.getElementById('timer-text').innerText = gameDuration;
+    document.getElementById('global-timer-bar').classList.remove('danger');
+    const fill = document.getElementById('timer-fill');
+    fill.style.transition = 'none'; fill.style.width = '100%'; void fill.offsetWidth; fill.style.transition = '';
+
+    document.getElementById('end-buttons').style.display = 'none';
+    document.getElementById('confetti-container').innerHTML = '';
+
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById(`score-p${i}`).innerText = 0;
+      const zone = document.getElementById(`zone-p${i}`);
+      zone.classList.remove('locked-zone', 'flash-correct', 'flash-wrong');
+      document.getElementById(`hint-p${i}`).style.opacity = "0";
+      const dead = document.getElementById(`dead-p${i}`);
+      dead.style.display = "none"; dead.innerHTML = "";
+      const res = document.getElementById(`res-p${i}`);
+      res.style.display = "none"; res.className = "result-overlay";
+      document.getElementById(`q-p${i}`).innerHTML = "";
+      document.getElementById(`choices-p${i}`).innerHTML = "";
+      clearFeedback(i);
+      updateLivesDisplay(i);
+    }
+  }
+
+  /* ---------- 카운트다운 ---------- */
+  function showCountdownText(txt, small) {
+    const el = document.getElementById('countdown-text');
+    el.className = small ? 'small' : '';
+    el.innerText = txt;
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    document.getElementById('countdown-overlay').style.display = 'flex';
+  }
+  function hideCountdown() { document.getElementById('countdown-overlay').style.display = 'none'; }
+
+  function startCountdown(mode) {
+    initAudio();
+    currentMode = mode;
+    resetBoard();
+
+    document.getElementById('screen-start').style.display = "none";
+    document.getElementById('screen-game').style.display = "flex";
+
+    const steps = ['준비!', 3, 2, 1, '시작!'];
+    let idx = 0;
+    const show = (i) => {
+      showCountdownText(steps[i], false);
+      if (typeof steps[i] === 'number') playTickSound();
+      else if (steps[i] === '시작!') playCorrectSound();
+    };
+    show(0);
+    countdownInterval = setInterval(() => {
+      idx++;
+      if (idx < steps.length) {
+        show(idx);
+      } else {
+        clearInterval(countdownInterval);
+        hideCountdown();
+        startGame();
+      }
+    }, 1000);
+  }
+
+  /* ---------- 게임 진행 ---------- */
+  function startGame() {
+    gameActive = true;
+    for (let i = 1; i <= 4; i++) {
+      if (currentMode === 'shape') { renderShapeButtons(i); }
+      generateProblem(i);
+    }
+    updateTimerUI();
+
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateTimerUI();
+
+      for (let i = 1; i <= 4; i++) {
+        if (!isLocked[i] && !isDead[i]) {
+          playerProblemTime[i]++;
+
+          if (playerProblemTime[i] === 10) {
+            const hintEl = document.getElementById(`hint-p${i}`);
+            hintEl.innerText = currentHints[i];
+            hintEl.style.opacity = "1";
+          } else if (playerProblemTime[i] === 20) {
+            playPassSound();
+            document.getElementById(`q-p${i}`).innerHTML = `<span class="skip-msg">다음 문제로<br>넘어가요!</span>`;
+            isLocked[i] = true;
+            later(() => {
+              if (!isDead[i]) {
+                isLocked[i] = false;
+                generateProblem(i);
+              }
+            }, 1500);
+          }
+        }
+      }
+
+      if (timeLeft <= 0) { endGame('time'); }
+    }, 1000);
+  }
+
+      // 만능 문제 출제기 (크기 비교 로직 추가 완료)
+    function generateProblem(playerNum) {
+        if(!gameActive || timeLeft <= 0 || isDead[playerNum]) return;
+        
+        playerProblemTime[playerNum] = 0; 
+        document.getElementById(`hint-p${playerNum}`).style.opacity = "0";
+        document.getElementById(`zone-p${playerNum}`).classList.remove('flash-correct', 'flash-wrong');
+
+        let valA, valB, valC, correct, questionText, choicesArray, hintMsg;
+        let standardMath = true; 
+        
+        // 🌟 종합 모드 선택 로직
+        let actualMode = currentMode;
+        if (actualMode === 'add-all') {
+            const addModes = ['add1', 'add2', 'add3', 'add4'];
+            actualMode = addModes[Math.floor(Math.random() * addModes.length)];
+        } else if (actualMode === 'sub-all') {
+            const subModes = ['sub1', 'sub2', 'sub3'];
+            actualMode = subModes[Math.floor(Math.random() * subModes.length)];
+        } else if (actualMode === 'all-mix') {
+            const mixModes = ['add1', 'add2', 'add3', 'add4', 'sub1', 'sub2', 'sub3', 'mix1', 'rel1', 'findX', 'compare'];
+            actualMode = mixModes[Math.floor(Math.random() * mixModes.length)];
+        }
+        
+        switch(actualMode) {
+            // 🌟 [NEW] 두 수 크기 비교
+            case 'compare':
+                standardMath = false; // 부호 버튼 사용
+                let valCmpA = getRandom(10, 999);
+                let valCmpB;
+                
+                // 가끔 숫자를 헷갈리게 만듦 (예: 345 vs 354)
+                if (Math.random() < 0.4) {
+                    let digits = String(valCmpA).split('');
+                    digits.sort(() => Math.random() - 0.5);
+                    valCmpB = parseInt(digits.join(''));
+                    if(isNaN(valCmpB) || valCmpA === valCmpB) valCmpB = getRandom(10, 999);
+                } else {
+                    valCmpB = getRandom(10, 999);
+                }
+
+                if (valCmpA > valCmpB) correct = '>';
+                else if (valCmpA < valCmpB) correct = '<';
+                else { correct = '='; valCmpB = valCmpA; } 
+
+                questionText = `<span class="cmp-q">${valCmpA} <span style="color:#D32F2F">◯</span> ${valCmpB}</span>`;
+                hintMsg = "💡 자릿수와 가장 큰 자리부터 차례로 비교해요!";
+                choicesArray = ['>', '<', '=', '+']; // +는 함정 부호
+                choicesArray = shuffleArray(choicesArray);
+
+                correctAnswers[playerNum] = correct;
+                currentHints[playerNum] = hintMsg;
+                document.getElementById(`q-p${playerNum}`).innerHTML = questionText;
+                renderMathButtons(playerNum, choicesArray);
+                break;
+
+            case 'add1': 
+                while(true) { valA = getRandom(2, 9); valB = getRandom(2, 9); if (valA + valB >= 10) { correct = valA + valB; break; } }
+                questionText = `<span>${valA} + ${valB}</span>`; choicesArray = generateChoices(correct, correct%10, null, 'add1'); hintMsg = "💡 합치면 10이 넘어가요!";
+                break;
+            case 'add2': 
+                while(true) { valA = getRandom(11, 89); valB = getRandom(2, 9); if ((valA%10) + valB >= 10) { correct = valA + valB; if(Math.random()<0.5){let t=valA;valA=valB;valB=t;} break; } }
+                questionText = `<span>${valA} + ${valB}</span>`; choicesArray = generateChoices(correct, correct-10, null, 'add2'); hintMsg = "💡 일의 자리를 먼저 더해서 올려요!";
+                break;
+            case 'add3': 
+                while(true) { valA = getRandom(11, 88); valB = getRandom(11, 88); if ((valA%10)+(valB%10)>=10 && valA+valB<100) { correct = valA + valB; break; } }
+                questionText = `<span>${valA} + ${valB}</span>`; choicesArray = generateChoices(correct, correct%100, null, 'add3'); hintMsg = "💡 일의 자리의 합을 십의 자리로 올려요!";
+                break;
+            case 'add4': 
+                while(true) { valA = getRandom(11, 89); valB = getRandom(11, 89); if ((valA%10) + (valB%10) >= 10 && valA + valB >= 100) { correct = valA + valB; break; } }
+                questionText = `<span>${valA} + ${valB}</span>`; choicesArray = generateChoices(correct, correct%100, null, 'add4'); hintMsg = "💡 백의 자리가 생겨요!";
+                break;
+
+            case 'sub1': 
+                while(true) { valA = getRandom(11, 18); valB = getRandom(2, 9); if (valA%10 < valB) { correct = valA - valB; break; } }
+                questionText = `<span>${valA} - ${valB}</span>`; choicesArray = generateChoices(correct, valA, valB, 'sub1'); hintMsg = "💡 10에서 빼고 나머지를 더해요!";
+                break;
+            case 'sub2': 
+                while(true) { let tens = getRandom(3, 9)*10; valA = tens; valB = getRandom(11, tens-1); if (valB%10 !== 0) { correct = valA - valB; break; } }
+                questionText = `<span>${valA} - ${valB}</span>`; choicesArray = generateChoices(correct, valA, valB, 'sub2'); hintMsg = "💡 십의 자리를 하나 빌려와야 해요!";
+                break;
+            case 'sub3': 
+                while(true) { valA = getRandom(3, 9)*10 + getRandom(1, 8); valB = getRandom(1, Math.floor(valA/10)-1)*10 + getRandom(valA%10 + 1, 9); correct = valA - valB; break; }
+                questionText = `<span>${valA} - ${valB}</span>`; choicesArray = generateChoices(correct, valA, valB, 'sub3'); hintMsg = "💡 일의 자리끼리 뺄 수 없으니 빌려오세요!";
+                break;
+            
+            case 'mix1':
+                if (Math.random() < 0.5) {
+                    while(true) {
+                        valA = getRandom(11, 39); valB = getRandom(11, 39);
+                        if (valA%10 === 0 || valB%10 === 0) continue; 
+                        if ((valA%10) + (valB%10) >= 10) { 
+                            let sum = valA + valB; 
+                            valC = getRandom(11, sum-1);
+                            if (valC%10 === 0) continue; 
+                            if ((sum%10) < (valC%10)) { correct = sum - valC; break; }
+                        }
+                    }
+                    questionText = `<span class="rel-q">${valA} + ${valB}<br>- ${valC}</span>`;
+                    hintMsg = "💡 앞의 두 수를 먼저 더해보세요!";
+                } else {
+                    while(true) {
+                        valA = getRandom(31, 59); valB = getRandom(11, 29);
+                        if (valA%10 === 0 || valB%10 === 0) continue; 
+                        if (valA > valB && (valA%10) < (valB%10)) { 
+                            let diff = valA - valB; 
+                            valC = getRandom(11, 39);
+                            if (valC%10 === 0) continue; 
+                            if (diff + valC < 100 && (diff%10) + (valC%10) >= 10) { correct = diff + valC; break; }
+                        }
+                    }
+                    questionText = `<span class="rel-q">${valA} - ${valB}<br>+ ${valC}</span>`;
+                    hintMsg = "💡 앞의 두 수를 먼저 빼보세요!";
+                }
+                choicesArray = generateChoices(correct, correct+10, null, 'mix1');
+                break;
+
+            case 'rel1':
+                standardMath = false; 
+                const relBase = getRandom(3, 9);
+                const relAdd = getRandom(2, 9);
+                valC = relBase + relAdd; 
+                valA = relBase; valB = relAdd;
+
+                if (Math.random() < 0.5) {
+                    questionText = `<span class="rel-q">${valA} + ${valB} = ${valC}<br>⇩</span>`;
+                    correct = `${valC} - ${valA} = ${valB}`; 
+                    hintMsg = "💡 합친 수(전체)에서 하나를 빼보세요.";
+                    choicesArray = [
+                        correct,
+                        `${valC} + ${valA} = ${valB + valC}`, 
+                        `${valA} - ${valB} = ${Math.abs(valA-valB)}`, 
+                        `${valC} - ${valA} = ${getRandom(1, 9)}` 
+                    ];
+                } else {
+                    questionText = `<span class="rel-q">${valC} - ${valA} = ${valB}<br>⇩</span>`;
+                    correct = `${valA} + ${valB} = ${valC}`; 
+                    hintMsg = "💡 남은 수와 뺀 수를 다시 더해보세요.";
+                    choicesArray = [
+                        correct,
+                        `${valC} + ${valB} = ${valC + valB}`, 
+                        `${valA} - ${valB} = ${Math.abs(valA-valB)}`, 
+                        `${valA} + ${valB} = ${getRandom(valC+1, 20)}` 
+                    ];
+                }
+                choicesArray = shuffleArray(choicesArray); 
+                correctAnswers[playerNum] = correct; 
+                currentHints[playerNum] = hintMsg;
+                document.getElementById(`q-p${playerNum}`).innerHTML = questionText;
+                renderMathButtons(playerNum, choicesArray); 
+                break;
+
+            case 'findX':
+                const fxX = getRandom(1, 9); 
+                const fxA = getRandom(3, 9); 
+                const fxC = fxA + fxX; 
+                const fxType = getRandom(0, 3); 
+                hintMsg = "💡 거꾸로 계산하면 ㅁ를 구할 수 있어요.";
+                
+                if (fxType === 0) { 
+                    questionText = `<span class="find-x-q">${fxA} + □ = ${fxC}</span>`;
+                    correct = fxX;
+                } else if (fxType === 1) { 
+                    questionText = `<span class="find-x-q">□ + ${fxA} = ${fxC}</span>`;
+                    correct = fxX;
+                } else if (fxType === 2) { 
+                    questionText = `<span class="find-x-q">${fxC} - □ = ${fxA}</span>`;
+                    correct = fxX;
+                } else { 
+                    const fxBaseA = getRandom(2, 9);
+                    const fxBaseB = getRandom(2, 9);
+                    valC = fxBaseA + fxBaseB; 
+                    questionText = `<span class="find-x-q">□ - ${fxBaseA} = ${fxBaseB}</span>`;
+                    correct = valC;
+                }
+                choicesArray = generateFxChoices(correct);
+                correctAnswers[playerNum] = correct;
+                currentHints[playerNum] = hintMsg;
+                document.getElementById(`q-p${playerNum}`).innerHTML = questionText;
+                renderMathButtons(playerNum, choicesArray);
+                break;
+
+            case 'shape': generateShapeProblem(playerNum); return; 
+        }
+
+        if (standardMath) {
+            correctAnswers[playerNum] = correct;
+            currentHints[playerNum] = hintMsg;
+            document.getElementById(`q-p${playerNum}`).innerHTML = questionText;
+            renderMathButtons(playerNum, choicesArray);
+        }
+    }
+
+    function generateFxChoices(correct) {
+        let choices = new Set();
+        choices.add(correct);
+        if (correct + 1 <= 20) choices.add(correct + 1);
+        if (correct - 1 > 0) choices.add(correct - 1);
+        if (correct + 2 <= 20) choices.add(correct + 2);
+        if (correct > 10) choices.add(correct - 10); 
+
+        while(choices.size < 4) {
+            let f = correct + getRandom(-3, 3);
+            if (f > 0 && f <= 20 && f !== correct) choices.add(f);
+        }
+        return Array.from(choices).slice(0, 4).sort(() => Math.random() - 0.5);
+    }
+
+    function generateChoices(correct, valA, valB, mode) {
+        let choices = new Set(); choices.add(correct);
+        if (mode.includes('sub')) {
+            if (mode === 'sub1') {
+                let t1 = valB - (valA%10); if (t1>0 && t1!==correct) choices.add(t1);
+                let t2 = 10 - valB; if (t2>0 && t2!==correct) choices.add(t2);
+            } else if (mode === 'sub2' || mode === 'sub3') {
+                choices.add(correct+10); 
+                let t2 = Math.abs((valA%10)-(valB%10)) + (Math.floor(valA/10)-Math.floor(valB/10))*10;
+                if(t2>0 && t2!==correct) choices.add(t2); 
+            }
+        } else {
+            if (valA>0 && valA!==correct) choices.add(valA); 
+            choices.add(correct+10); choices.add(correct-10>0?correct-10:correct+5);
+        }
+        if (correct+1>0) choices.add(correct+1); if (correct-1>0) choices.add(correct-1);
+        while(choices.size<4) { let f=correct+getRandom(-5,5); if (f>0 && f!==correct) choices.add(f); }
+        return Array.from(choices).slice(0,4).sort(()=>Math.random()-0.5);
+    }
+
+    function shuffleArray(array) {
+        let currentIndex = array.length, randomIndex;
+        while (currentIndex != 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        }
+        return array;
+    }
+
+    function renderMathButtons(playerNum, choicesArray) {
+        let container = document.getElementById(`choices-p${playerNum}`); 
+        container.innerHTML = ""; 
+        const isRelMode = (currentMode === 'rel1' || currentMode === 'all-mix' && typeof choicesArray[0] === 'string' && choicesArray[0].includes(' = '));
+
+        choicesArray.forEach(val => {
+            let btn = document.createElement('button'); 
+            btn.className = isRelMode ? 'choice-btn rel-ans' : 'choice-btn';
+            btn.innerHTML = `${val}`;
+            btn.onmousedown = (e) => { e.preventDefault(); handleAnswer(playerNum, val); };
+            btn.ontouchstart = (e) => { e.preventDefault(); handleAnswer(playerNum, val); };
+            container.appendChild(btn);
+        });
+    }
+
+    function generateShapeProblem(playerNum) {
+        let shapeGroup = getRandom(0, 3); let color = shapeColors[getRandom(0, shapeColors.length-1)];
+        let rotation = getRandom(0, 360); let size = getRandom(80, 110); let shapeCorrect = 0; 
+        currentHints[playerNum] = "💡 뾰족한 부분(모서리)을 세어보세요!";
+        let shapeCSS = `width: ${size}px; height: ${size}px; background-color: ${color}; transform: rotate(${rotation}deg); border-radius: 0px; display:inline-block;`;
+        if (shapeGroup === 0) { shapeCSS += `clip-path: polygon(50% 0%, 0% 100%, 100% 100%);`; shapeCorrect = 0; } 
+        else if (shapeGroup === 1) { if(Math.random() >= 0.5) shapeCSS += `clip-path: polygon(20% 0%, 100% 20%, 80% 100%, 0% 80%);`; shapeCorrect = 1; } 
+        else if (shapeGroup === 2) { shapeCSS += `border-radius: 50%;`; shapeCorrect = 2; currentHints[playerNum] = "💡 둥근 모양이네요!"; } 
+        else {
+            let other = getRandom(0, 2);
+            if (other === 0) shapeCSS += `clip-path: polygon(50% 0%, 100% 38%, 81% 100%, 19% 100%, 0% 38%);`;
+            else if (other === 1) shapeCSS += `clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);`;
+            else shapeCSS += `clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);`;
+            shapeCorrect = 3; 
+        }
+        correctAnswers[playerNum] = shapeCorrect;
+        document.getElementById(`q-p${playerNum}`).innerHTML = `<div style="${shapeCSS}"></div>`;
+    }
+
+    function renderShapeButtons(playerNum) {
+        let container = document.getElementById(`choices-p${playerNum}`); container.innerHTML = ""; 
+        const shapes = [ { id: 0, s: '▲', c: '#4CAF50' }, { id: 1, s: '■', c: '#2196F3' }, { id: 2, s: '●', c: '#F44336' }, { id: 3, s: '✕', c: '#FF9800' } ];
+        shapes.forEach(shape => {
+            let btn = document.createElement('button'); btn.className = 'choice-btn'; btn.innerHTML = `<span class="shape-symbol" style="color:${shape.c}">${shape.s}</span>`;
+            btn.onmousedown = (e) => { e.preventDefault(); handleAnswer(playerNum, shape.id); };
+            btn.ontouchstart = (e) => { e.preventDefault(); handleAnswer(playerNum, shape.id); };
+            container.appendChild(btn);
+        });
+    }
+
+  function handleAnswer(playerNum, userVal) {
+    if (!gameActive || isLocked[playerNum] || isDead[playerNum]) return;
+    initAudio();
+
+    const isCorrect = (userVal === correctAnswers[playerNum]);
+    const zoneElem = document.getElementById(`zone-p${playerNum}`);
+
+    if (isCorrect) {
+      playCorrectSound();
+      scores[playerNum]++;
+      document.getElementById(`score-p${playerNum}`).innerText = scores[playerNum];
+      zoneElem.classList.remove('flash-correct'); void zoneElem.offsetWidth; zoneElem.classList.add('flash-correct');
+      showFeedback(playerNum, 'correct', 900);
+      generateProblem(playerNum);
+    } else {
+      lives[playerNum]--;
+      updateLivesDisplay(playerNum);
+
+      if (lives[playerNum] <= 0) {
+        playDeadSound();
+        isDead[playerNum] = true;
+        clearFeedback(playerNum);
+        const dead = document.getElementById(`dead-p${playerNum}`);
+        dead.innerHTML = `<span>🌿</span><div class="text">여기까지!<br>${scores[playerNum]}개 맞혔어요</div>`;
+        dead.style.display = "flex";
+
+        if (isDead[1] && isDead[2] && isDead[3] && isDead[4]) {
+          gameActive = false;
+          clearInterval(timerInterval);
+          later(() => showCountdownText('모두 마쳤어요', true), 500);
+          later(() => { hideCountdown(); endGame('all'); }, 2500);
+        }
+        return;
+      }
+
+      playWrongSound();
+      isLocked[playerNum] = true;
+      showFeedback(playerNum, 'wrong', 0);
+      zoneElem.classList.add('locked-zone');
+      zoneElem.classList.remove('flash-wrong'); void zoneElem.offsetWidth; zoneElem.classList.add('flash-wrong');
+
+      later(() => {
+        if (gameActive && !isDead[playerNum]) {
+          isLocked[playerNum] = false;
+          zoneElem.classList.remove('locked-zone');
+          clearFeedback(playerNum);
+        }
+      }, 1500);
+    }
+  }
+
+  /* ---------- 종료 (순위 없이 각자의 결과만 보여 줌) ---------- */
+  function endGame(reason) {
+    gameActive = false;
+    clearInterval(timerInterval);
+    setStatus(reason === 'all' ? '🐸 모두 마쳤어요' : '⏰ 시간이 다 되었어요');
+    document.getElementById('end-buttons').style.display = "flex";
+
+    let anyScore = false;
+    for (let i = 1; i <= 4; i++) {
+      const res = document.getElementById(`res-p${i}`);
+      res.style.display = "flex";
+      clearFeedback(i);
+      if (isDead[i]) {
+        res.className = "result-overlay out";
+        document.getElementById(`rank-p${i}`).innerHTML = "🌿 여기까지!";
+      } else {
+        res.className = "result-overlay done";
+        document.getElementById(`rank-p${i}`).innerHTML = "🌟 수고했어요!";
+      }
+      document.getElementById(`final-score-p${i}`).innerText = `${scores[i]}개 맞혔어요`;
+      if (scores[i] > 0) anyScore = true;
+    }
+
+    playFinishSound();
+    if (anyScore) shootConfetti();
+  }
+
+  function shootConfetti() {
+    const emojis = ['✨', '🐸', '🌿', '🌸', '🎈', '⭐'];
+    const container = document.getElementById('confetti-container');
+    container.innerHTML = '';
+    for (let i = 0; i < 80; i++) {
+      const conf = document.createElement('div');
+      conf.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+      conf.style.position = 'absolute';
+      conf.style.left = Math.random() * 100 + 'vw';
+      conf.style.top = '-50px';
+      conf.style.fontSize = (Math.random() * 30 + 20) + 'px';
+      conf.style.animation = `fall ${Math.random() * 2 + 2.5}s linear forwards`;
+      conf.style.animationDelay = Math.random() * 1.5 + 's';
+      container.appendChild(conf);
+    }
+  }
+</script>
+
+</body></html>

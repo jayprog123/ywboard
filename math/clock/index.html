@@ -1,0 +1,652 @@
+<!doctype html><html><head>
+<meta name="author" content="정예훈(개굴정)"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>시각과 시간 웹 칠판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* 시계 크기: 화면에 맞춰 줄어들지만 아래 비율은 모두 이 값에서 계산돼요 (비율은 바꾸지 마세요) */
+    --clock-size: min(800px, calc(100dvh - 120px), calc(100vw - 500px));
+    --border-size: calc(var(--clock-size) * 0.035);
+    --center-dot: calc(var(--clock-size) * 0.06);
+
+    --hour-width: calc(var(--clock-size) * 0.045);
+    --hour-height: calc(var(--clock-size) * 0.28);
+    --minute-width: calc(var(--clock-size) * 0.03);
+    --minute-height: calc(var(--clock-size) * 0.40);
+
+    --min-num-size: calc(var(--clock-size) * 0.035);
+    --min-num-margin: calc(var(--clock-size) * 0.015);
+
+    --dot-size: calc(var(--clock-size) * 0.012);
+    --dot-margin: calc(var(--clock-size) * 0.065);
+
+    --hour-num-size: calc(var(--clock-size) * 0.075);
+    --hour-num-margin: calc(var(--clock-size) * 0.125);
+
+    /* 색 */
+    --pond-deep: #14463A;
+    --pond: #1F7A5C;
+    --lily: #E6F4E1;
+    --lily-dark: #CBE7C4;
+    --paper: #FFFDF5;
+    --ink: #1D2B26;
+    --muted: #6B7F77;
+    --hour: #E5484D;      /* 시침 · 시 버튼 */
+    --minute: #2F80ED;    /* 분침 · 분 버튼 */
+    --font: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 10% 20%, rgba(255,255,255,.55) 0 70px, transparent 71px),
+      radial-gradient(circle at 92% 86%, rgba(255,255,255,.45) 0 100px, transparent 101px),
+      linear-gradient(160deg, #BFE6CF 0%, #DDF0C9 100%);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  button:focus-visible, .time-input:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+  /* ---------- 사용 설명서 ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(20, 32, 28, .6);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-content {
+    width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto;
+    background: var(--paper); border-radius: 28px; padding: 30px 32px 28px; text-align: center;
+    box-shadow: 0 30px 70px -20px rgba(0,0,0,.5);
+  }
+  .modal-title { font-size: clamp(26px, 4vw, 34px); color: var(--pond-deep); margin: 0 0 18px; font-weight: 400; }
+  .modal-body {
+    text-align: left; font-size: clamp(16px, 2.2vw, 19px); line-height: 1.7; color: var(--ink);
+    background: #fff; border-radius: 18px; padding: 8px 22px; margin-bottom: 24px;
+  }
+  .modal-body p { margin: 14px 0; }
+  .btn-start {
+    padding: 14px 48px; font-size: 26px; color: #fff; background: var(--pond);
+    border: none; border-radius: 20px; box-shadow: 0 6px 0 var(--pond-deep);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .btn-start:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--pond-deep); }
+
+  /* ---------- 전체 레이아웃 ---------- */
+  .app { height: 100dvh; display: flex; flex-direction: column; }
+  .app-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    flex: none; width: 46px; height: 46px; border-radius: 50%; font-size: 26px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--paper); box-shadow: inset 0 -4px 0 var(--lily-dark);
+  }
+  .app-title { margin: 0; font-size: clamp(22px, 3vw, 32px); font-weight: 400; color: var(--pond-deep); white-space: nowrap; }
+  .header-actions { display: flex; align-items: center; gap: 14px; }
+  .credit { font-size: 16px; color: var(--pond-deep); opacity: .75; white-space: nowrap; }
+  .help-btn {
+    padding: 8px 16px; font-size: 18px; color: var(--pond-deep); white-space: nowrap;
+    background: var(--paper); border: 3px solid var(--lily-dark); border-radius: 14px;
+    box-shadow: 0 3px 0 var(--lily-dark); transition: transform .08s, box-shadow .08s;
+  }
+  .help-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--lily-dark); }
+
+  .split-layout {
+    flex: 1; min-height: 0; padding: 0 24px 20px;
+    display: flex; align-items: center; justify-content: center; gap: 32px;
+  }
+  .clock-pane { flex: none; display: flex; align-items: center; justify-content: center; }
+
+  /* ---------- 아날로그 시계 ---------- */
+  .clock-face {
+    position: relative; flex: none;
+    width: var(--clock-size); height: var(--clock-size);
+    border-radius: 50%; background: #fff;
+    border: var(--border-size) solid var(--pond);
+    box-shadow: inset 0 0 20px rgba(0,0,0,.08), 0 24px 44px -20px rgba(20,70,58,.55);
+    cursor: grab; touch-action: none;
+  }
+  .clock-face.dragging { cursor: grabbing; }
+
+  .clock-cover {
+    position: absolute; z-index: 20; display: none;
+    top: calc(var(--border-size) * -1); left: calc(var(--border-size) * -1);
+    width: var(--clock-size); height: var(--clock-size);
+    border: var(--border-size) solid #7DBB9F; border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #F3FBEF, var(--lily-dark));
+    align-items: center; justify-content: center; text-align: center;
+    font-size: calc(var(--clock-size) * 0.06); color: var(--pond-deep);
+    cursor: default;
+  }
+  .clock-cover.show { display: flex; }
+
+  .dial { position: absolute; inset: 0; pointer-events: none; }
+  .tick-container, .min-num-container, .hour-num-container {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; text-align: center;
+  }
+  .dot {
+    display: inline-block; vertical-align: top; border-radius: 50%;
+    width: var(--dot-size); height: var(--dot-size);
+    background-color: #9AA8A2; margin-top: var(--dot-margin);
+  }
+  .thick-dot {
+    background-color: var(--pond);
+    width: calc(var(--dot-size) * 1.5); height: calc(var(--dot-size) * 1.5);
+    margin-top: calc(var(--dot-margin) * 0.8);
+  }
+  .min-num-container div {
+    display: inline-block; vertical-align: top; line-height: 1;
+    font-size: var(--min-num-size); color: var(--minute); margin-top: var(--min-num-margin);
+  }
+  .hour-num-container div {
+    display: inline-block; vertical-align: top; line-height: 1;
+    font-size: var(--hour-num-size); color: var(--ink); margin-top: var(--hour-num-margin);
+  }
+
+  .hand {
+    position: absolute; bottom: 50%; left: 50%; transform-origin: bottom center;
+    pointer-events: none;   /* 움직임은 아래 JS(stepHands)가 프레임마다 직접 계산 */
+  }
+  .hour-hand {
+    width: var(--hour-width); height: var(--hour-height); margin-left: calc(var(--hour-width) / -2);
+    background-color: var(--hour); z-index: 8;
+    clip-path: polygon(50% 0%, 100% 15%, 100% 100%, 0% 100%, 0% 15%);
+  }
+  .minute-hand {
+    width: var(--minute-width); height: var(--minute-height); margin-left: calc(var(--minute-width) / -2);
+    background-color: var(--minute); z-index: 9;
+    clip-path: polygon(50% 0%, 100% 10%, 100% 100%, 0% 100%, 0% 10%);
+  }
+  .center-dot {
+    position: absolute; top: 50%; left: 50%; z-index: 10; transform: translate(-50%, -50%);
+    width: var(--center-dot); height: var(--center-dot); border-radius: 50%;
+    background: var(--pond-deep); box-shadow: 0 4px 8px rgba(0,0,0,.3);
+  }
+
+  /* ---------- 조작 패널 ---------- */
+  .control-panel {
+    flex: none; width: min(400px, 100%); max-height: 100%; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 14px;
+    background: var(--paper); border-radius: 28px; padding: 18px;
+    box-shadow: 0 2px 0 rgba(20,70,58,.08), 0 24px 60px -24px rgba(20,70,58,.4);
+  }
+
+  .digital-card {
+    background: var(--lily); border-radius: 22px; padding: 8px 14px;
+    display: flex; justify-content: center;
+  }
+  .time-display {
+    display: flex; align-items: center; color: var(--pond-deep);
+    font-size: clamp(52px, 8.5dvh, 80px); line-height: 1.1;
+  }
+  .time-spin-group { display: flex; flex-direction: column; align-items: center; }
+  .spin-btn {
+    width: 100%; height: 30px; padding: 0; line-height: 1; font-size: 22px;
+    color: var(--pond); background: transparent; border: none; border-radius: 10px;
+    transition: transform .1s, opacity .2s, background .1s;
+  }
+  .spin-btn:hover { background: rgba(255,255,255,.7); }
+  .spin-btn:active { transform: scale(.9); }
+  .spin-hidden { opacity: 0; pointer-events: none; }
+
+  .time-input {
+    width: 1.5em; padding: 0; margin: 0; text-align: center; cursor: pointer;
+    font: inherit; color: inherit; background: transparent; border: none; outline: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-input:focus { background: #fff; border-radius: 12px; }
+  .colon-text { margin: 0 4px; padding-bottom: .08em; }
+
+  .control-grid { display: flex; flex-direction: column; gap: 8px; }
+  .control-row { display: flex; gap: 8px; }
+  .ctl-btn {
+    --c: var(--minute);
+    flex: 1; padding: clamp(8px, 1.5dvh, 12px) 8px; font-size: clamp(16px, 2.2dvh, 19px);
+    color: var(--c); background: #fff; border: 3px solid var(--c); border-radius: 14px;
+    box-shadow: 0 4px 0 var(--c); transition: transform .08s, box-shadow .08s;
+  }
+  .ctl-btn.plus { color: #fff; background: var(--c); }
+  .ctl-btn.hour { --c: var(--hour); }
+  .ctl-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--c); }
+
+  .quiz-row { display: flex; gap: 8px; }
+  .toggle-btn {
+    flex: 1; padding: clamp(10px, 1.6dvh, 14px) 6px; font-size: clamp(15px, 2dvh, 18px);
+    color: #7A4B00; background: #FFF4CC; border: 3px solid #F3D27A; border-radius: 14px;
+    box-shadow: 0 4px 0 #F3D27A; transition: transform .08s, box-shadow .08s;
+  }
+  .toggle-btn.is-on { color: #fff; background: var(--pond); border-color: var(--pond-deep); box-shadow: 0 4px 0 var(--pond-deep); }
+  .toggle-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #F3D27A; }
+  .toggle-btn.is-on:active { box-shadow: 0 1px 0 var(--pond-deep); }
+
+  .reset-btn {
+    padding: clamp(10px, 1.7dvh, 14px); font-size: clamp(18px, 2.4dvh, 22px);
+    color: var(--pond-deep); background: #fff; border: 3px solid var(--lily-dark); border-radius: 14px;
+    box-shadow: 0 4px 0 var(--lily-dark); transition: transform .08s, box-shadow .08s;
+  }
+  .reset-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lily-dark); }
+
+  /* ---------- 세로 화면 / 좁은 화면 ---------- */
+  @media (max-width: 900px), (orientation: portrait) {
+    :root { --clock-size: min(92vw, 56dvh); }
+    body { overflow-y: auto; }
+    .app { height: auto; min-height: 100dvh; }
+    .split-layout { flex-direction: column; justify-content: flex-start; padding-bottom: 28px; }
+    .control-panel { width: min(520px, 100%); max-height: none; overflow: visible; }
+    .credit { display: none; }
+    .time-display { font-size: 64px; }
+  }
+</style>
+
+
+<!-- 사용 설명서 -->
+<div id="instructionModal" class="modal-overlay open" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-content">
+    <h2 class="modal-title" id="modalTitle">🐸 시각과 시간 웹 칠판 🐸</h2>
+    <div class="modal-body">
+      <p><b>⏱️ 직접 돌려보기:</b> 마우스나 터치로 시곗바늘을 잡고 돌려보세요! 바늘이 정확한 눈금에 딱 맞게 멈춥니다.</p>
+      <p><b>⌨️ 디지털 시계 조작:</b> 숫자 위아래의 <b>화살표(▲▼)</b>를 누르거나, 숫자를 직접 눌러서 원하는 시간을 바로 맞출 수 있어요!</p>
+      <p><b>⏰ 시간 조작 버튼:</b> 버튼으로 1시간부터 1분 단위까지 시간을 앞뒤로 움직일 수 있어요. 시간은 빨간색, 분은 파란색이에요.</p>
+      <p><b>🙈 시계 가리기(퀴즈 내기):</b> '아날로그 가리기', '디지털 가리기' 버튼을 눌러 아이들에게 시계 맞추기 퀴즈를 내보세요!</p>
+      <p><b>↺ 12시로 되돌리기:</b> 언제든지 시계를 12시 정각으로 되돌릴 수 있어요.</p>
+    </div>
+    <button class="btn-start" onclick="closeModal()">시작하기 🐸</button>
+  </div>
+</div>
+
+<div class="app">
+  <header class="app-header">
+    <div class="brand">
+      <div class="logo">🐸</div>
+      <h1 class="app-title">시각과 시간 웹 칠판</h1>
+    </div>
+    <div class="header-actions">
+      <span class="credit">made by 개굴정 🐸</span>
+      <button class="help-btn" onclick="openModal()">❓ 사용법</button>
+    </div>
+  </header>
+
+  <main class="split-layout">
+    <section class="clock-pane">
+      <div class="clock-face" id="clockBase">
+        <div id="clockCover" class="clock-cover"><div>생각 중... 🐸</div></div>
+        <div class="dial" id="dial"></div>
+        <div class="hand hour-hand" id="hourHand"></div>
+        <div class="hand minute-hand" id="minuteHand"></div>
+        <div class="center-dot"></div>
+      </div>
+    </section>
+
+    <aside class="control-panel">
+      <!-- 디지털 시계 -->
+      <div class="digital-card">
+        <div class="time-display" id="timeDisplayWrap">
+          <div class="time-spin-group">
+            <button class="spin-btn" aria-label="1시간 늘리기" onclick="spinDigitalTime(60)">▲</button>
+            <input type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="digitalHour" class="time-input" value="12" aria-label="시">
+            <button class="spin-btn" aria-label="1시간 줄이기" onclick="spinDigitalTime(-60)">▼</button>
+          </div>
+          <span class="colon-text">:</span>
+          <div class="time-spin-group">
+            <button class="spin-btn" aria-label="1분 늘리기" onclick="spinDigitalTime(1)">▲</button>
+            <input type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="digitalMin" class="time-input" value="00" aria-label="분">
+            <button class="spin-btn" aria-label="1분 줄이기" onclick="spinDigitalTime(-1)">▼</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 시간 조작 버튼 -->
+      <div class="control-grid">
+        <div class="control-row">
+          <button class="ctl-btn hour" onclick="addTime(-60)">-1시간</button>
+          <button class="ctl-btn hour plus" onclick="addTime(60)">+1시간</button>
+        </div>
+        <div class="control-row">
+          <button class="ctl-btn" onclick="addTime(-30)">-30분</button>
+          <button class="ctl-btn plus" onclick="addTime(30)">+30분</button>
+        </div>
+        <div class="control-row">
+          <button class="ctl-btn" onclick="addTime(-15)">-15분</button>
+          <button class="ctl-btn plus" onclick="addTime(15)">+15분</button>
+        </div>
+        <div class="control-row">
+          <button class="ctl-btn" onclick="addTime(-10)">-10분</button>
+          <button class="ctl-btn plus" onclick="addTime(10)">+10분</button>
+        </div>
+        <div class="control-row">
+          <button class="ctl-btn" onclick="addTime(-5)">-5분</button>
+          <button class="ctl-btn plus" onclick="addTime(5)">+5분</button>
+        </div>
+        <div class="control-row">
+          <button class="ctl-btn" onclick="addTime(-1)">-1분</button>
+          <button class="ctl-btn plus" onclick="addTime(1)">+1분</button>
+        </div>
+      </div>
+
+      <!-- 퀴즈 내기 -->
+      <div class="quiz-row">
+        <button class="toggle-btn" id="btnToggleAnalog" onclick="toggleAnalogClock()">🙈 아날로그 가리기</button>
+        <button class="toggle-btn" id="btnToggleDigital" onclick="toggleDigitalClock()">🙈 디지털 가리기</button>
+      </div>
+
+      <button class="reset-btn" onclick="resetClock()">↺ 12시로 되돌리기</button>
+    </aside>
+  </main>
+</div>
+
+<script>
+  let totalMinutes = 0;       // 12:00을 0으로 하는 누적 분 (바늘 회전 계산용)
+  let rawDragMinutes = 0;
+  let isDragging = false;
+  let activePointer = null;
+  let prevAngle = 0;
+
+  let isAnalogHidden = false;
+  let isDigitalHidden = false;
+
+  const clock = document.getElementById('clockBase');
+  const cover = document.getElementById('clockCover');
+  const hourHand = document.getElementById('hourHand');
+  const minuteHand = document.getElementById('minuteHand');
+  const inputHour = document.getElementById('digitalHour');
+  const inputMin = document.getElementById('digitalMin');
+  const btnAnalog = document.getElementById('btnToggleAnalog');
+  const btnDigital = document.getElementById('btnToggleDigital');
+
+  const mod = (n, m) => ((n % m) + m) % m;
+
+  /* ---------- 시계판(눈금과 숫자) 만들기 ---------- */
+  function buildDial() {
+    const dial = document.getElementById('dial');
+    const frag = document.createDocumentFragment();
+
+    // wrapper를 deg만큼 돌리고, 숫자는 반대로 돌려서 똑바로 보이게 함
+    const ring = (wrapperClass, deg, childClass, text) => {
+      const wrap = document.createElement('div');
+      wrap.className = wrapperClass;
+      wrap.style.transform = `rotate(${deg}deg)`;
+      const child = document.createElement('div');
+      if (childClass) child.className = childClass;
+      if (text !== undefined) {
+        child.textContent = text;
+        child.style.transform = `rotate(${-deg}deg)`;
+      }
+      wrap.appendChild(child);
+      return wrap;
+    };
+
+    for (let i = 1; i <= 60; i++) {
+      const deg = i * 6;
+      if (i % 5 === 0) {
+        frag.appendChild(ring('tick-container', deg, 'dot thick-dot'));
+        frag.appendChild(ring('min-num-container', deg, '', i));
+      } else {
+        frag.appendChild(ring('tick-container', deg, 'dot'));
+      }
+    }
+    for (let i = 1; i <= 12; i++) {
+      frag.appendChild(ring('hour-num-container', i * 30, '', i));
+    }
+    dial.appendChild(frag);
+  }
+
+  /* ---------- 설명서 ---------- */
+  function openModal() { document.getElementById('instructionModal').classList.add('open'); }
+  function closeModal() { document.getElementById('instructionModal').classList.remove('open'); }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  /* ---------- 바늘 움직임: 분침과 시침이 항상 함께 ---------- */
+  let shownMinutes = 0;        // 화면에 보이는 시각(분). 바늘은 이 값에서 계산돼요
+  let velocity = 0;            // 바늘이 지금 움직이는 속도 (분/초)
+  let rafId = null;
+  let lastTs = null;
+  let motionMode = 'travel';   // 'travel': 버튼·입력으로 이동 / 'follow': 손으로 돌리기, 놓은 뒤 눈금에 자리 잡기
+  let cruiseSpeed = 30;        // 이번 이동의 순항 속도 (분/초)
+  let accel = 240;             // 출발·멈춤 가속도
+
+  // ▼ 시계 움직임 설정
+  const BASE_SPEED = 30;       // 실제 시계처럼 일정하게 가는 속도(분/초): 30분 이동 ≈ 1초 (분침 1초에 180°, 시침 15°)
+  const MAX_TRAVEL_SEC = 1.25; // 몇 시간씩 멀리 가도 이 시간 안팎에 도착하도록 속도를 올려요
+  const RAMP_SEC = 0.125;      // 출발할 때 서서히 빨라지고, 도착할 때 서서히 멈추는 시간
+  const DIGITAL_FOLLOWS_HANDS = true;  // true: 디지털 숫자도 바늘과 함께 12:01, 12:02 … 올라감 / false: 누르는 즉시 목표 시각 표시
+  const DRAG_SMOOTH_TIME = 0.04;    // 손으로 돌릴 때: 손가락을 거의 바로 따라가되 떨림만 잡음
+  const SETTLE_SMOOTH_TIME = 0.09;  // 손을 뗀 뒤 가까운 눈금에 자리 잡는 부드러움
+
+  function renderHands() {
+    // 두 바늘 모두 같은 값(shownMinutes)으로 계산 → 분침 1바퀴(60분) 동안 시침은 30° 따라 움직여요
+    hourHand.style.transform = `rotate(${shownMinutes * 0.5}deg)`;
+    minuteHand.style.transform = `rotate(${shownMinutes * 6}deg)`;
+    refreshDigital();
+  }
+
+  // 버튼·입력: 중간 시각들을 차례로 지나가며 일정한 속도로 이동 (+30분 = 12:00 → 12:01 → … → 12:30)
+  // 서서히 출발하고 서서히 멈추는 구간만 짧게 있고, 나머지는 실제 시계처럼 일정한 속도예요.
+  function stepTravel(dt) {
+    const goal = totalMinutes;
+    const r = goal - shownMinutes;
+    const dir = r === 0 ? 0 : Math.sign(r);
+
+    // 남은 거리에서 멈출 수 있는 속도를 넘지 않게 (한 프레임 동안 가는 거리만큼 미리 빼 둠 → 지나치지 않음)
+    const room = Math.max(0, Math.abs(r) - Math.abs(velocity) * dt);
+    const desired = dir * Math.min(cruiseSpeed, Math.sqrt(2 * accel * room));
+    const maxDv = accel * dt;
+    velocity += Math.max(-maxDv, Math.min(maxDv, desired - velocity));
+    shownMinutes += velocity * dt;
+
+    const r2 = goal - shownMinutes;
+    const crossed = dir !== 0 && Math.sign(r2) !== dir;
+    if ((Math.abs(r2) < 0.01 && Math.abs(velocity) < 2) || crossed) {
+      shownMinutes = goal;
+      return true;                         // 도착
+    }
+    return false;
+  }
+
+  // 손으로 돌리는 중: 눈금에 끊기지 않고 손가락을 따라감 / 손을 떼면 가까운 눈금으로 스윽
+  function stepFollow(dt) {
+    const goal = isDragging ? rawDragMinutes : totalMinutes;
+    const smoothTime = isDragging ? DRAG_SMOOTH_TIME : SETTLE_SMOOTH_TIME;
+    const before = shownMinutes;
+    const omega = 2 / smoothTime;
+    const x = omega * dt;
+    const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const change = before - goal;
+    const temp = (velocity + omega * change) * dt;
+    velocity = (velocity - omega * temp) * decay;
+    shownMinutes = goal + (change + temp) * decay;
+
+    if ((goal - before > 0) === (shownMinutes > goal)) { shownMinutes = goal; velocity = 0; }
+    if (Math.abs(goal - shownMinutes) < 0.002 && Math.abs(velocity) < 0.05) {
+      shownMinutes = goal;
+      return true;
+    }
+    return false;
+  }
+
+  function stepHands(ts) {
+    rafId = null;
+    const dt = lastTs === null ? 1 / 60 : Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+
+    const arrived = (motionMode === 'follow') ? stepFollow(dt) : stepTravel(dt);
+    renderHands();
+    if (arrived) { velocity = 0; lastTs = null; return; }
+    rafId = requestAnimationFrame(stepHands);
+  }
+
+  function moveHandsToTarget(mode) {
+    motionMode = mode;
+    if (mode === 'travel') {
+      // 이번 이동의 속도 정하기: 기본 속도, 먼 거리면 더 빠르게, 이미 더 빨리 가는 중이면 그 속도 유지
+      const r = totalMinutes - shownMinutes;
+      const along = (Math.sign(velocity) === Math.sign(r)) ? Math.abs(velocity) : 0;
+      cruiseSpeed = Math.max(BASE_SPEED, Math.abs(r) / MAX_TRAVEL_SEC, along);
+      accel = cruiseSpeed / RAMP_SEC;
+    }
+    // ※ OS의 '동작 줄이기' 설정과 상관없이 바늘은 항상 움직여요 (시곗바늘이 가는 모습이 수업 내용이라서)
+    if (rafId === null) rafId = requestAnimationFrame(stepHands);
+  }
+
+  /* ---------- 시간 표시 ---------- */
+  function updateDigital(minutes) {
+    if (isDigitalHidden) return;
+    const t = mod(Math.round(minutes), 720);
+    const h = String(Math.floor(t / 60) || 12);
+    const m = String(t % 60).padStart(2, '0');
+    if (inputHour.value !== h) inputHour.value = h;
+    if (inputMin.value !== m) inputMin.value = m;
+  }
+
+  // 디지털 숫자는 바늘이 지금 가리키는 시각을 따라가요 (바늘이 12:15를 지나면 12:15)
+  function refreshDigital() {
+    updateDigital(DIGITAL_FOLLOWS_HANDS ? shownMinutes : totalMinutes);
+  }
+
+  function updateClock() {
+    moveHandsToTarget(isDragging ? 'follow' : 'travel');
+    refreshDigital();
+  }
+
+  function addTime(mins) {
+    totalMinutes += mins;
+    updateClock();
+  }
+
+  // 목표 시각(0~719분)으로 가장 가까운 방향으로 이동 → 바늘이 여러 바퀴 도는 일이 없음
+  function goToTime(target) {
+    let diff = target - mod(totalMinutes, 720);
+    if (diff > 360) diff -= 720;
+    else if (diff < -360) diff += 720;
+    totalMinutes += diff;
+    updateClock();
+  }
+
+  // 디지털 시계 화살표 (가려져 있을 땐 작동 안 함)
+  function spinDigitalTime(mins) {
+    if (isDigitalHidden) return;
+    addTime(mins);
+  }
+
+  function setTimeFromDigital() {
+    if (isDigitalHidden) return;
+    const cur = mod(totalMinutes, 720);
+    let h = parseInt(inputHour.value, 10);
+    let m = parseInt(inputMin.value, 10);
+
+    if (isNaN(h)) h = Math.floor(cur / 60) || 12;   // 비워 두면 원래 값 유지
+    if (isNaN(m)) m = cur % 60;
+
+    h = Math.min(12, Math.max(1, h));
+    m = Math.min(59, Math.max(0, m));
+    if (h === 12) h = 0;
+
+    goToTime(h * 60 + m);
+  }
+
+  [inputHour, inputMin].forEach((input) => {
+    input.addEventListener('click', () => input.select());
+    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 2); });
+    input.addEventListener('change', setTimeFromDigital);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+  });
+
+  function resetClock() {
+    goToTime(0);
+  }
+
+  /* ---------- 가리기 (퀴즈 내기) ---------- */
+  function toggleAnalogClock() {
+    isAnalogHidden = !isAnalogHidden;
+    cover.classList.toggle('show', isAnalogHidden);
+    btnAnalog.classList.toggle('is-on', isAnalogHidden);
+    btnAnalog.textContent = isAnalogHidden ? '🐸 아날로그 보이기' : '🙈 아날로그 가리기';
+    if (isAnalogHidden) endDrag();
+  }
+
+  function toggleDigitalClock() {
+    isDigitalHidden = !isDigitalHidden;
+    btnDigital.classList.toggle('is-on', isDigitalHidden);
+    btnDigital.textContent = isDigitalHidden ? '🐸 디지털 보이기' : '🙈 디지털 가리기';
+    document.querySelectorAll('.spin-btn').forEach((b) => b.classList.toggle('spin-hidden', isDigitalHidden));
+
+    inputHour.disabled = isDigitalHidden;
+    inputMin.disabled = isDigitalHidden;
+    if (isDigitalHidden) {
+      inputHour.value = '??';
+      inputMin.value = '??';
+    } else {
+      updateClock();
+    }
+  }
+
+  /* ---------- 시곗바늘 돌리기 (마우스/터치 공통) ---------- */
+  function getAngle(event) {
+    const rect = clock.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let angle = Math.atan2(event.clientY - cy, event.clientX - cx) * 180 / Math.PI + 90;
+    if (angle < 0) angle += 360;
+    return angle;
+  }
+
+  function startDrag(event) {
+    if (isAnalogHidden) return;                       // 가려진 동안에는 돌릴 수 없음
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
+    isDragging = true;
+    activePointer = event.pointerId;
+    if (clock.setPointerCapture) clock.setPointerCapture(event.pointerId);
+    clock.classList.add('dragging');
+    prevAngle = getAngle(event);
+    rawDragMinutes = shownMinutes;   // 지금 보이는 바늘 위치에서 이어서
+    velocity = 0;
+    motionMode = 'follow';
+  }
+
+  function doDrag(event) {
+    if (!isDragging || event.pointerId !== activePointer) return;
+    event.preventDefault();
+
+    const currentAngle = getAngle(event);
+    let diff = currentAngle - prevAngle;
+    if (diff > 180) diff -= 360;
+    else if (diff < -180) diff += 360;
+
+    rawDragMinutes += diff / 6;
+    prevAngle = currentAngle;
+
+    totalMinutes = Math.round(rawDragMinutes);
+    updateClock();
+  }
+
+  function endDrag(event) {
+    if (!isDragging) return;
+    if (event && event.pointerId !== activePointer) return;
+    isDragging = false;
+    activePointer = null;
+    clock.classList.remove('dragging');
+    moveHandsToTarget('follow');            // 가장 가까운 눈금으로 스윽 자리 잡기
+  }
+
+  clock.addEventListener('pointerdown', startDrag);
+  clock.addEventListener('pointermove', doDrag);
+  clock.addEventListener('pointerup', endDrag);
+  clock.addEventListener('pointercancel', endDrag);
+
+  buildDial();
+  updateClock();
+</script>
+
+
+</body></html>
